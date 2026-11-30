@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { getTeamSession, loginTeam, logoutTeam, type TeamSession } from "@workspace/api-client-react";
 import { Loader2, LogOut, ShieldCheck } from "lucide-react";
 import { TeamLogin } from "@/components/team-login";
-import { ExternalShortcuts } from "@/components/external-shortcuts";
+import { ExternalShortcuts, MemberDashboardShortcut } from "@/components/external-shortcuts";
 
 function errorMessage(error: unknown, fallback: string) {
   const typed = error as { status?: number; data?: { error?: unknown } };
@@ -143,6 +143,7 @@ export function TeamAccess({ children }: { children: ReactNode }) {
         </div>
         <div className="flex shrink-0 items-center gap-3">
           {error && <span role="alert" className="text-red-300">{error}</span>}
+          <MemberDashboardShortcut />
           <button data-testid="button-sign-out" onClick={signOut} disabled={pending} className="flex items-center gap-1.5 rounded px-2 py-1 text-foreground hover:bg-white/10 disabled:opacity-50">
             {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LogOut className="h-3.5 w-3.5" />} Sign out
           </button>
