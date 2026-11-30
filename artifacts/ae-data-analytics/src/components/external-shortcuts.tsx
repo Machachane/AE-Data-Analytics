@@ -5,6 +5,7 @@ export const EXTERNAL_SHORTCUTS = [
   { id: "tracker", label: "Flight Tracker", href: "https://www.aviationnews-online.com/flight-tracker-aog" },
   { id: "ground", label: "Aircraft On Ground", href: "https://www.aviationnews-online.com/aog-status" },
   { id: "flyward", label: "Flyward", href: "https://www.aviationnews-online.com/subscriber-dashboard" },
+  { id: "member-dashboard", label: "Member Dashboard", href: "https://www.aviationnews-online.com/subscriber-dashboard" },
 ] as const;
 
 export const EXTERNAL_SHORTCUT_IDS: ReadonlySet<string> = new Set(EXTERNAL_SHORTCUTS.map((s) => s.id));
@@ -21,11 +22,25 @@ export function ExternalShortcuts() {
               target="_blank"
               rel="noopener noreferrer"
               data-testid={`link-external-${s.id}`}
-              className="group flex h-7 cursor-pointer items-center gap-1.5 rounded-[4px] border border-primary/60 bg-primary/15 px-2.5 text-[12px] font-medium text-white transition-colors duration-150 hover:border-primary hover:bg-primary/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-[#0a1c29]"
+              className={`group flex h-7 cursor-pointer items-center gap-1.5 rounded-[4px] border px-2.5 text-[12px] text-white transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-[#0a1c29] ${
+                s.id === "member-dashboard"
+                  ? "border-primary bg-primary/90 font-semibold text-primary-foreground shadow-sm shadow-primary/20 hover:border-primary hover:bg-primary"
+                  : "border-primary/60 bg-primary/15 font-medium hover:border-primary hover:bg-primary/25"
+              }`}
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  s.id === "member-dashboard" ? "bg-primary-foreground/80" : "bg-primary"
+                }`}
+                aria-hidden="true"
+              />
               {s.label}
-              <ArrowUpRight className="h-3 w-3 text-primary transition-transform duration-150 group-hover:-translate-y-px group-hover:translate-x-px" aria-hidden="true" />
+              <ArrowUpRight
+                className={`h-3 w-3 transition-transform duration-150 group-hover:-translate-y-px group-hover:translate-x-px ${
+                  s.id === "member-dashboard" ? "text-primary-foreground" : "text-primary"
+                }`}
+                aria-hidden="true"
+              />
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
           </li>
