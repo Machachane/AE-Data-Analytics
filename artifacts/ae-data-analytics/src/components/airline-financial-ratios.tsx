@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useFilterHistoryScope } from "@/lib/browser-history";
 import {
   getGetAirlineFinancialRatiosQueryKey,
   useGetAirlineFinancialRatios,
@@ -327,6 +328,17 @@ export function AirlineFinancialRatios({ options, airline: initialAirline }: Pro
   const statements = options?.statements ?? [];
   const initialAirlineName = statements.some((choice) => choice.airline === initialAirline) ? initialAirline : statements[0]?.airline ?? "";
   const [airline, setAirline] = useState(initialAirlineName);
+  const [selectedBasisId, setSelectedBasisId] = useState("");
+  const [period, setPeriod] = useState("");
+  const [comparisonMode, setComparisonMode] = useState<ComparisonMode>("none");
+  const [compareAirline, setCompareAirline] = useState("");
+  useFilterHistoryScope("airline-financials", "ratiosBasis", { airline, selectedBasisId, period, comparisonMode, compareAirline }, (selection) => {
+    setAirline(selection.airline);
+    setSelectedBasisId(selection.selectedBasisId);
+    setPeriod(selection.period);
+    setComparisonMode(selection.comparisonMode);
+    setCompareAirline(selection.compareAirline);
+  }, Boolean(options));
   const airlineChoices = useMemo(() => [...new Set(statements.map((choice) => choice.airline))].sort(), [statements]);
   useEffect(() => {
     if (!airlineChoices.length || airlineChoices.includes(airline)) return;
@@ -338,21 +350,17 @@ export function AirlineFinancialRatios({ options, airline: initialAirline }: Pro
     airlinePool.forEach((choice) => distinct.set(basisId(basisOf(choice)), basisOf(choice)));
     return [...distinct.values()];
   }, [airlinePool]);
-  const [selectedBasisId, setSelectedBasisId] = useState("");
   const currentBasisId = bases.some((basis) => basisId(basis) === selectedBasisId)
     ? selectedBasisId
     : bases.length ? basisId(bases[0]) : "";
   const basis = bases.find((item) => basisId(item) === currentBasisId);
   const basisStatements = airlinePool.filter((choice) => basis && sameBasis(basisOf(choice), basis));
   const periodOptions = [...new Set(basisStatements.map((choice) => choice.period))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-  const [period, setPeriod] = useState("");
   const activePeriod = periodOptions.includes(period) ? period : "";
-  const [comparisonMode, setComparisonMode] = useState<ComparisonMode>("none");
   const availableComparisonAirlines = useMemo(() => {
     if (!basis) return [];
     return [...new Set(statements.filter((choice) => choice.airline !== airline && sameBasis(basisOf(choice), basis)).map((choice) => choice.airline))].sort();
   }, [statements, airline, basis]);
-  const [compareAirline, setCompareAirline] = useState("");
   const activeCompareAirline = comparisonMode === "airline" && availableComparisonAirlines.includes(compareAirline)
     ? compareAirline
     : "";

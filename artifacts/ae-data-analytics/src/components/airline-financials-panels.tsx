@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useFilterHistoryScope } from "@/lib/browser-history";
 import { useGetAirlineFinancialStatement, getGetAirlineFinancialStatementQueryKey } from "@workspace/api-client-react";
 import type { AirlineFinancialMetric, AirlineMetricTotal, AirlineFinancialRecord, AirlineFinancialOptions, AirlineStatementChoice } from "@workspace/api-client-react";
 import { AlertTriangle, ChevronDown, ChevronRight, Eraser, FileText, Minus, Search, X } from "lucide-react";
@@ -225,6 +226,12 @@ export function StatementGenerator({ options, airline }: { options: AirlineFinan
   const st = useMemo(() => options?.statements ?? [], [options]);
   const [pick, setPick] = useState<Record<Key, string> | null>(null);
   const [generated, setGenerated] = useState<number | null>(null);
+  useFilterHistoryScope("airline-financials", "statementGenerator", { pick, generated }, (selection) => {
+    if (selection.pick && !st.some((choice) => KEYS.every(([key]) => choice[key] === selection.pick?.[key]))) return false;
+    setPick(selection.pick);
+    setGenerated(selection.generated != null && st.some((choice) => choice.id === selection.generated) ? selection.generated : null);
+    return true;
+  }, Boolean(options && pick));
   useEffect(() => { setPick(defaultChoice(st, airline)); setGenerated(null); }, [st, airline]);
 
   // Cascade: each selector's options come from actual choices matching earlier selections.

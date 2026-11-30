@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useFilterHistoryScope } from "@/lib/browser-history";
 import {
   getGetAirlineFinancialAnalyticsQueryKey,
   useGetAirlineFinancialAnalytics,
@@ -420,6 +421,13 @@ export function AirlineFinancialAnalytics({ options, airline: initialAirline }: 
   const airlineChoices = useMemo(() => [...new Set(choices.map((choice) => choice.airline))].sort(), [choices]);
   const initialSelection = airlineChoices.includes(initialAirline) ? initialAirline : airlineChoices[0] ?? "";
   const [airline, setAirline] = useState(initialSelection);
+  const [selectedBasisId, setSelectedBasisId] = useState("");
+  const [selectedPeriod, setSelectedPeriod] = useState("");
+  useFilterHistoryScope("airline-financials", "analyticsBasis", { airline, selectedBasisId, selectedPeriod }, (selection) => {
+    setAirline(selection.airline);
+    setSelectedBasisId(selection.selectedBasisId);
+    setSelectedPeriod(selection.selectedPeriod);
+  }, Boolean(options));
   useEffect(() => {
     if (airlineChoices.length && !airlineChoices.includes(airline)) setAirline(airlineChoices.includes(initialAirline) ? initialAirline : airlineChoices[0]);
   }, [airlineChoices, airline, initialAirline]);
@@ -429,12 +437,10 @@ export function AirlineFinancialAnalytics({ options, airline: initialAirline }: 
     airlineChoicesForView.forEach((choice) => distinct.set(basisId(basisOf(choice)), basisOf(choice)));
     return [...distinct.values()];
   }, [airlineChoicesForView]);
-  const [selectedBasisId, setSelectedBasisId] = useState("");
   const selectedBasisKey = bases.some((basis) => basisId(basis) === selectedBasisId) ? selectedBasisId : bases[0] ? basisId(bases[0]) : "";
   const basis = bases.find((candidate) => basisId(candidate) === selectedBasisKey);
   const basisChoices = airlineChoicesForView.filter((choice) => basis && sameBasis(basisOf(choice), basis));
   const periods = [...new Set(basisChoices.map((choice) => choice.period))].sort((a, b) => periodRank.indexOf(a) - periodRank.indexOf(b) || a.localeCompare(b, undefined, { numeric: true }));
-  const [selectedPeriod, setSelectedPeriod] = useState("");
   const period = periods.includes(selectedPeriod) ? selectedPeriod : periods[0] ?? "";
 
   const params = useMemo<GetAirlineFinancialAnalyticsParams>(() => ({

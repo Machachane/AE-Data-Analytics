@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, Loader2, LogOut, ShieldCheck } from "lucide-reac
 import { useLocation } from "wouter";
 import { TeamLogin } from "@/components/team-login";
 import { ExternalShortcuts, MemberDashboardShortcut } from "@/components/external-shortcuts";
+import { useBrowserNavigation } from "@/lib/browser-history";
 
 function errorMessage(error: unknown, fallback: string) {
   const typed = error as { status?: number; data?: { error?: unknown } };
@@ -14,14 +15,7 @@ function errorMessage(error: unknown, fallback: string) {
 export function TeamAccess({ children }: { children: ReactNode }) {
   const client = useQueryClient();
   const [location] = useLocation();
-  const navigation = useRef({
-    entries: [location],
-    index: 0,
-    current: location,
-    popPending: false,
-  });
-  const [canGoBack, setCanGoBack] = useState(() => window.history.length > 1);
-  const [canGoForward, setCanGoForward] = useState(false);
+  const { canGoBack, canGoForward } = useBrowserNavigation(location);
   const [session, setSession] = useState<TeamSession | null>(null);
   const sessionRef = useRef(session);
   sessionRef.current = session;
@@ -30,52 +24,6 @@ export function TeamAccess({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [checkError, setCheckError] = useState(false);
   const revision = useRef(0);
-
-  useEffect(() => {
-    const onPopState = () => {
-      navigation.current.popPending = true;
-    };
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-  }, []);
-
-  useEffect(() => {
-    const state = navigation.current;
-    if (state.current === location) return;
-
-    if (state.popPending) {
-      state.popPending = false;
-      let targetIndex = -1;
-      for (let index = state.index - 1; index >= 0; index--) {
-        if (state.entries[index] === location) {
-          targetIndex = index;
-          break;
-        }
-      }
-      if (targetIndex < 0) {
-        for (let index = state.index + 1; index < state.entries.length; index++) {
-          if (state.entries[index] === location) {
-            targetIndex = index;
-            break;
-          }
-        }
-      }
-      if (targetIndex >= 0) {
-        state.index = targetIndex;
-      } else {
-        state.entries = [location];
-        state.index = 0;
-      }
-    } else {
-      state.entries = state.entries.slice(0, state.index + 1);
-      state.entries.push(location);
-      state.index = state.entries.length - 1;
-    }
-
-    state.current = location;
-    setCanGoBack(state.index > 0 || window.history.length > 1);
-    setCanGoForward(state.index < state.entries.length - 1);
-  }, [location]);
 
   const clearPrivateData = useCallback(() => {
     void client.cancelQueries();
@@ -199,7 +147,7 @@ export function TeamAccess({ children }: { children: ReactNode }) {
         </div>
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {error && <span role="alert" className="text-red-300">{error}</span>}
-          <div className="flex items-center gap-1" aria-label="Page history">
+          <div className="flex items-center gap-1" role="group" aria-label="Page history">
             <button
               type="button"
               title="Go back"

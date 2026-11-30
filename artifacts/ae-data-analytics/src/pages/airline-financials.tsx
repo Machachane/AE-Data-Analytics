@@ -4,6 +4,7 @@ import { initialAssistantFilters } from "@/lib/assistant-filters";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { useAssistantModule } from "@/lib/assistant-controller";
+import { useFilterHistoryScope } from "@/lib/browser-history";
 import { useGetAirlineFinancialOptions, getGetAirlineFinancialOptionsQueryKey, useGetAirlineFinancials, getGetAirlineFinancialsQueryKey } from "@workspace/api-client-react";
 import type { GetAirlineFinancialsParams } from "@workspace/api-client-react";
 import { Activity, AlertTriangle, BarChart3, Check, ChevronDown, FileText, Info, RefreshCw, RotateCcw, TrendingUp } from "lucide-react";
@@ -75,6 +76,7 @@ export default function AirlineFinancialsPage() {
   }, []);
   const [disc, setDisc] = useState(false);
   const [activeView, setActiveView] = useState<"overview" | "generator" | "ratios" | "analytics">("overview");
+  useFilterHistoryScope("airline-financials", "activeView", activeView, setActiveView);
   const refresh = () => qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("/api/airline-financials") });
   const dirty = !!airline || !!year || effPeriod !== (options?.defaultPeriod ?? "Yr") || metricIds.length > 0;
   const reset = () => { setAirline(""); setYear(""); setPeriod(null); setMetricIds([]); };

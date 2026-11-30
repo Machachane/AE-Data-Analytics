@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useLocation } from "wouter";
+import { pushFilterHistorySnapshot, readFilterHistorySnapshot, replaceFilterHistorySnapshot } from "@/lib/browser-history";
 
 /**
  * Shared assistant <-> dashboard controller.
@@ -251,10 +252,77 @@ export function useAssistantModule<M extends ModuleSlug>(module: M, opts: { read
   const ready = opts.ready;
   useEffect(() => { c.register(module, { ready, json, apply: (sel) => applyRef.current(sel as ModuleSelection<M>) }); }, [c, module, ready, json]);
   useEffect(() => () => c.unregister(module), [c, module]);
+
+  const filtersRef = useRef(opts.filters);
+  filtersRef.current = opts.filters;
+  const initialHistorySnapshot = useRef(readFilterHistorySnapshot());
+  const historyInitialized = useRef(false);
+  const lastHistoryJson = useRef<string | null>(null);
+  const restoringHistoryJson = useRef<string | null>(null);
+
+  useEffect(() => {
+    const onPopState = (event: PopStateEvent) => {
+      const snapshot = readFilterHistorySnapshot(event.state);
+      if (!snapshot || snapshot.module !== module) return;
+      const sanitized = sanitizeFilters(module, snapshot.filters) as Partial<FilterMap> | null;
+      const restored = { ...filtersRef.current, ...(sanitized ?? {}) } as ModuleSelection<M>;
+      const restoredJson = JSON.stringify(restored);
+      lastHistoryJson.current = restoredJson;
+      if (restoredJson === JSON.stringify(filtersRef.current)) {
+        restoringHistoryJson.current = null;
+        return;
+      }
+      restoringHistoryJson.current = restoredJson;
+      if (applyRef.current(restored) === false) {
+        restoringHistoryJson.current = null;
+        lastHistoryJson.current = JSON.stringify(filtersRef.current);
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [module]);
+
+  useEffect(() => {
+    if (!ready) return;
+
+    const snapshot = readFilterHistorySnapshot();
+    if (!historyInitialized.current) {
+      historyInitialized.current = true;
+      if (snapshot?.module === module) {
+        const sanitized = sanitizeFilters(module, snapshot.filters) as Partial<FilterMap> | null;
+        const restored = { ...opts.filters, ...(sanitized ?? {}) } as ModuleSelection<M>;
+        const restoredJson = JSON.stringify(restored);
+        lastHistoryJson.current = restoredJson;
+        if (restoredJson !== json) {
+          restoringHistoryJson.current = restoredJson;
+          if (applyRef.current(restored) === false) {
+            restoringHistoryJson.current = null;
+            lastHistoryJson.current = json;
+          }
+          return;
+        }
+      }
+      lastHistoryJson.current = json;
+      replaceFilterHistorySnapshot(module, opts.filters);
+      return;
+    }
+
+    if (restoringHistoryJson.current !== null) {
+      restoringHistoryJson.current = null;
+      lastHistoryJson.current = json;
+      return;
+    }
+    if (lastHistoryJson.current === json) return;
+
+    lastHistoryJson.current = json;
+    pushFilterHistorySnapshot(module, opts.filters);
+  }, [module, ready, json]);
+
   const urlRead = useRef(false);
   useEffect(() => {
     if (urlRead.current) return;
     urlRead.current = true;
+    if (initialHistorySnapshot.current?.module === module) return;
     try { const raw = new URLSearchParams(window.location.search).get("assistantFilters"); if (raw) c.queueUrl(module, raw); } catch { /* ignore */ }
   }, [c, module]);
 }
