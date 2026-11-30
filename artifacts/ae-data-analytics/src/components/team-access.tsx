@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getTeamSession, loginTeam, logoutTeam, type TeamSession } from "@workspace/api-client-react";
-import { Loader2, LogOut, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2, LogOut, ShieldCheck } from "lucide-react";
+import { useLocation } from "wouter";
 import { TeamLogin } from "@/components/team-login";
 import { ExternalShortcuts, MemberDashboardShortcut } from "@/components/external-shortcuts";
 
@@ -12,6 +13,15 @@ function errorMessage(error: unknown, fallback: string) {
 
 export function TeamAccess({ children }: { children: ReactNode }) {
   const client = useQueryClient();
+  const [location] = useLocation();
+  const navigation = useRef({
+    entries: [location],
+    index: 0,
+    current: location,
+    popPending: false,
+  });
+  const [canGoBack, setCanGoBack] = useState(() => window.history.length > 1);
+  const [canGoForward, setCanGoForward] = useState(false);
   const [session, setSession] = useState<TeamSession | null>(null);
   const sessionRef = useRef(session);
   sessionRef.current = session;
@@ -20,6 +30,52 @@ export function TeamAccess({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [checkError, setCheckError] = useState(false);
   const revision = useRef(0);
+
+  useEffect(() => {
+    const onPopState = () => {
+      navigation.current.popPending = true;
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  useEffect(() => {
+    const state = navigation.current;
+    if (state.current === location) return;
+
+    if (state.popPending) {
+      state.popPending = false;
+      let targetIndex = -1;
+      for (let index = state.index - 1; index >= 0; index--) {
+        if (state.entries[index] === location) {
+          targetIndex = index;
+          break;
+        }
+      }
+      if (targetIndex < 0) {
+        for (let index = state.index + 1; index < state.entries.length; index++) {
+          if (state.entries[index] === location) {
+            targetIndex = index;
+            break;
+          }
+        }
+      }
+      if (targetIndex >= 0) {
+        state.index = targetIndex;
+      } else {
+        state.entries = [location];
+        state.index = 0;
+      }
+    } else {
+      state.entries = state.entries.slice(0, state.index + 1);
+      state.entries.push(location);
+      state.index = state.entries.length - 1;
+    }
+
+    state.current = location;
+    setCanGoBack(state.index > 0 || window.history.length > 1);
+    setCanGoForward(state.index < state.entries.length - 1);
+  }, [location]);
 
   const clearPrivateData = useCallback(() => {
     void client.cancelQueries();
@@ -141,8 +197,32 @@ export function TeamAccess({ children }: { children: ReactNode }) {
             </span>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {error && <span role="alert" className="text-red-300">{error}</span>}
+          <div className="flex items-center gap-1" aria-label="Page history">
+            <button
+              type="button"
+              title="Go back"
+              aria-label="Go back"
+              data-testid="button-go-back"
+              disabled={!canGoBack}
+              onClick={() => window.history.back()}
+              className="flex h-7 w-7 items-center justify-center rounded border border-white/10 bg-white/5 text-foreground transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              title="Go forward"
+              aria-label="Go forward"
+              data-testid="button-go-forward"
+              disabled={!canGoForward}
+              onClick={() => window.history.forward()}
+              className="flex h-7 w-7 items-center justify-center rounded border border-white/10 bg-white/5 text-foreground transition-colors hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
           <MemberDashboardShortcut />
           <button data-testid="button-sign-out" onClick={signOut} disabled={pending} className="flex items-center gap-1.5 rounded px-2 py-1 text-foreground hover:bg-white/10 disabled:opacity-50">
             {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LogOut className="h-3.5 w-3.5" />} Sign out
