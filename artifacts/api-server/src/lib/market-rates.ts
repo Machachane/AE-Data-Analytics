@@ -1,6 +1,8 @@
 import { gunzip } from "node:zlib";
 import { promisify } from "node:util";
+import { asc, eq } from "drizzle-orm";
 import { GetMarketRatesResponse, type MarketRatesDataset } from "@workspace/api-zod";
+import { db, marketRateFeedbackCasesTable } from "@workspace/db";
 import { ObjectStorageService } from "./objectStorage";
 
 const unzip = promisify(gunzip);
@@ -19,5 +21,27 @@ export async function marketRates(): Promise<MarketRatesDataset> {
       return data;
     })().catch(error => { loading = undefined; throw error; });
   }
-  return loading;
+  const snapshot = await loading;
+  const approved = await db.select({
+    recordId: marketRateFeedbackCasesTable.recordId,
+    proposedValues: marketRateFeedbackCasesTable.proposedValues,
+  }).from(marketRateFeedbackCasesTable)
+    .where(eq(marketRateFeedbackCasesTable.status, "approved"))
+    .orderBy(asc(marketRateFeedbackCasesTable.reviewedAt), asc(marketRateFeedbackCasesTable.id));
+  if (!approved.length) return snapshot;
+  const updates = new Map<number, Partial<MarketRatesDataset["rows"][number]>>();
+  for (const item of approved) {
+    const current = updates.get(item.recordId) ?? {};
+    if (Object.hasOwn(item.proposedValues, "leaseRateHigh")) current.leaseRateHigh = item.proposedValues.leaseRateHigh ?? null;
+    if (Object.hasOwn(item.proposedValues, "leaseRateLow")) current.leaseRateLow = item.proposedValues.leaseRateLow ?? null;
+    if (Object.hasOwn(item.proposedValues, "marketValue")) current.marketValue = item.proposedValues.marketValue ?? null;
+    updates.set(item.recordId, current);
+  }
+  return {
+    ...snapshot,
+    rows: snapshot.rows.map(row => {
+      const values = updates.get(row.id);
+      return values ? { ...row, ...values } : row;
+    }),
+  };
 }

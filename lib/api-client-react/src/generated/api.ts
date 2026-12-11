@@ -46,6 +46,7 @@ import type {
   GetAviationFinanceParams,
   GetEmissionsParams,
   GetEmissionsRecordsParams,
+  GetMarketRateFeedbackCasesParams,
   GetRegistryCorrectionCasesParams,
   GetRegistryParams,
   GetRegistryRecordsParams,
@@ -54,6 +55,9 @@ import type {
   GetUtilisationParams,
   HealthStatus,
   JurisdictionRiskDataset,
+  MarketRateFeedbackCase,
+  MarketRateFeedbackCaseList,
+  MarketRateFeedbackInput,
   MarketRatesDataset,
   RegistryCorrectionCase,
   RegistryCorrectionCaseList,
@@ -2317,6 +2321,261 @@ export function useGetMarketRates<TData = Awaited<ReturnType<typeof getMarketRat
 
 
 
+
+export const getGetMarketRateFeedbackCasesUrl = (params?: GetMarketRateFeedbackCasesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/market-value-lease-rates/feedback?${stringifiedParams}` : `/api/market-value-lease-rates/feedback`
+}
+
+/**
+ * @summary Private market-rate feedback cases for internal review
+ */
+export const getMarketRateFeedbackCases = async (params?: GetMarketRateFeedbackCasesParams, options?: Parameters<typeof customFetch>[1]): Promise<MarketRateFeedbackCaseList> => {
+
+  return customFetch<MarketRateFeedbackCaseList>(getGetMarketRateFeedbackCasesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMarketRateFeedbackCasesQueryKey = (params?: GetMarketRateFeedbackCasesParams,) => {
+    return [
+    `/api/market-value-lease-rates/feedback`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetMarketRateFeedbackCasesQueryOptions = <TData = Awaited<ReturnType<typeof getMarketRateFeedbackCases>>, TError = ErrorType<void>>(params?: GetMarketRateFeedbackCasesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMarketRateFeedbackCases>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMarketRateFeedbackCasesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarketRateFeedbackCases>>> = ({ signal }) => getMarketRateFeedbackCases(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMarketRateFeedbackCases>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMarketRateFeedbackCasesQueryResult = NonNullable<Awaited<ReturnType<typeof getMarketRateFeedbackCases>>>
+export type GetMarketRateFeedbackCasesQueryError = ErrorType<void>
+
+
+/**
+ * @summary Private market-rate feedback cases for internal review
+ */
+
+export function useGetMarketRateFeedbackCases<TData = Awaited<ReturnType<typeof getMarketRateFeedbackCases>>, TError = ErrorType<void>>(
+ params?: GetMarketRateFeedbackCasesParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMarketRateFeedbackCases>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMarketRateFeedbackCasesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSubmitMarketRateFeedbackUrl = () => {
+
+
+
+
+  return `/api/market-value-lease-rates/feedback`
+}
+
+/**
+ * @summary Submit a market-rate suggestion for internal review
+ */
+export const submitMarketRateFeedback = async (marketRateFeedbackInput: MarketRateFeedbackInput, options?: Parameters<typeof customFetch>[1]): Promise<MarketRateFeedbackCase> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<MarketRateFeedbackCase>(getSubmitMarketRateFeedbackUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(marketRateFeedbackInput)
+  }
+);}
+
+
+
+
+
+export const getSubmitMarketRateFeedbackMutationKey = () => ['submitMarketRateFeedback'] as const;
+
+export const getSubmitMarketRateFeedbackMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitMarketRateFeedback>>, TError,SubmitMarketRateFeedbackMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitMarketRateFeedback>>, TError,SubmitMarketRateFeedbackMutationVariables, TContext> => {
+
+const mutationKey = getSubmitMarketRateFeedbackMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitMarketRateFeedback>>, SubmitMarketRateFeedbackMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  submitMarketRateFeedback(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitMarketRateFeedbackMutationResult = NonNullable<Awaited<ReturnType<typeof submitMarketRateFeedback>>>
+    export type SubmitMarketRateFeedbackMutationBody = BodyType<MarketRateFeedbackInput>
+    export type SubmitMarketRateFeedbackMutationError = ErrorType<void>
+    export type SubmitMarketRateFeedbackMutationVariables = {data: BodyType<MarketRateFeedbackInput>}
+
+    /**
+ * @summary Submit a market-rate suggestion for internal review
+ */
+export const useSubmitMarketRateFeedback = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitMarketRateFeedback>>, TError,SubmitMarketRateFeedbackMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof submitMarketRateFeedback>>,
+        TError,
+        SubmitMarketRateFeedbackMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitMarketRateFeedbackMutationOptions(options));
+    }
+
+export const getReviewMarketRateFeedbackUrl = (id: number,) => {
+
+
+
+
+  return `/api/market-value-lease-rates/feedback/${id}`
+}
+
+export const reviewMarketRateFeedback = async (id: number,
+    registryCorrectionDecision: RegistryCorrectionDecision, options?: Parameters<typeof customFetch>[1]): Promise<MarketRateFeedbackCase> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<MarketRateFeedbackCase>(getReviewMarketRateFeedbackUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(registryCorrectionDecision)
+  }
+);}
+
+
+
+
+
+export const getReviewMarketRateFeedbackMutationKey = () => ['reviewMarketRateFeedback'] as const;
+
+export const getReviewMarketRateFeedbackMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewMarketRateFeedback>>, TError,ReviewMarketRateFeedbackMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reviewMarketRateFeedback>>, TError,ReviewMarketRateFeedbackMutationVariables, TContext> => {
+
+const mutationKey = getReviewMarketRateFeedbackMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reviewMarketRateFeedback>>, ReviewMarketRateFeedbackMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reviewMarketRateFeedback(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReviewMarketRateFeedbackMutationResult = NonNullable<Awaited<ReturnType<typeof reviewMarketRateFeedback>>>
+    export type ReviewMarketRateFeedbackMutationBody = BodyType<RegistryCorrectionDecision>
+    export type ReviewMarketRateFeedbackMutationError = ErrorType<void>
+    export type ReviewMarketRateFeedbackMutationVariables = {id: number;data: BodyType<RegistryCorrectionDecision>}
+
+    export const useReviewMarketRateFeedback = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reviewMarketRateFeedback>>, TError,ReviewMarketRateFeedbackMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reviewMarketRateFeedback>>,
+        TError,
+        ReviewMarketRateFeedbackMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReviewMarketRateFeedbackMutationOptions(options));
+    }
 
 export const getGetAviationFinanceUrl = (params?: GetAviationFinanceParams,) => {
   const normalizedParams = new URLSearchParams();

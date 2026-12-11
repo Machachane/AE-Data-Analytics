@@ -450,6 +450,60 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MarketRatesDataset"
+  /market-value-lease-rates/feedback:
+    get:
+      operationId: getMarketRateFeedbackCases
+      tags: [market-rates]
+      summary: Private market-rate feedback cases for internal review
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, approved, rejected] } }
+      responses:
+        "200":
+          description: Market-rate feedback cases
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MarketRateFeedbackCaseList" }
+        "400": { description: Invalid case status }
+        "401": { description: Team sign-in required }
+    post:
+      operationId: submitMarketRateFeedback
+      tags: [market-rates]
+      summary: Submit a market-rate suggestion for internal review
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MarketRateFeedbackInput" }
+      responses:
+        "201":
+          description: Feedback case submitted for review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MarketRateFeedbackCase" }
+        "400": { description: Invalid market-rate suggestion }
+        "401": { description: Team sign-in required }
+        "404": { description: Valuation record not found }
+  /market-value-lease-rates/feedback/{id}:
+    patch:
+      operationId: reviewMarketRateFeedback
+      tags: [market-rates]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegistryCorrectionDecision" }
+      responses:
+        "200":
+          description: Market-rate feedback case reviewed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MarketRateFeedbackCase" }
+        "400": { description: Invalid review decision }
+        "401": { description: Team sign-in required }
+        "404": { description: Case not found }
+        "409": { description: Case has already been reviewed }
   /aviation-finance:
     get:
       operationId: getAviationFinance
@@ -1099,6 +1153,51 @@ components:
       properties:
         decision: { type: string, enum: [approve, reject] }
         reviewNote: { type: string, maxLength: 2000 }
+    MarketRateFeedbackValues:
+      type: object
+      additionalProperties: false
+      properties:
+        leaseRateHigh: { type: [number, "null"] }
+        leaseRateLow: { type: [number, "null"] }
+        marketValue: { type: [number, "null"] }
+    MarketRateFeedbackAircraft:
+      type: object
+      required: [vintage, manufacturer, aircraftType, aircraftRole, marketGroup, family, icao1, icao2]
+      properties:
+        vintage: { type: integer }
+        manufacturer: { type: string }
+        aircraftType: { type: string }
+        aircraftRole: { type: string }
+        marketGroup: { type: string }
+        family: { type: string }
+        icao1: { type: string }
+        icao2: { type: string }
+    MarketRateFeedbackCase:
+      type: object
+      required: [id, recordId, aircraft, originalValues, proposedValues, rationale, status, reviewNote, submittedAt, reviewedAt]
+      properties:
+        id: { type: integer }
+        recordId: { type: integer }
+        aircraft: { $ref: "#/components/schemas/MarketRateFeedbackAircraft" }
+        originalValues: { $ref: "#/components/schemas/MarketRateFeedbackValues" }
+        proposedValues: { $ref: "#/components/schemas/MarketRateFeedbackValues" }
+        rationale: { type: string }
+        status: { type: string, enum: [pending, approved, rejected] }
+        reviewNote: { type: [string, "null"] }
+        submittedAt: { type: string, format: date-time }
+        reviewedAt: { type: [string, "null"], format: date-time }
+    MarketRateFeedbackCaseList:
+      type: object
+      required: [cases]
+      properties:
+        cases: { type: array, items: { $ref: "#/components/schemas/MarketRateFeedbackCase" } }
+    MarketRateFeedbackInput:
+      type: object
+      required: [recordId, proposedValues, rationale]
+      properties:
+        recordId: { type: integer, minimum: 1 }
+        proposedValues: { $ref: "#/components/schemas/MarketRateFeedbackValues" }
+        rationale: { type: string, minLength: 3, maxLength: 2000 }
     RegistryRecords:
       type: object
       required: [rows, total, nextOffset]

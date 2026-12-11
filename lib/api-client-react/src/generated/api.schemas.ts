@@ -637,6 +637,65 @@ export interface RegistryCorrectionDecision {
   reviewNote?: string;
 }
 
+export interface MarketRateFeedbackValues {
+  /** @nullable */
+  leaseRateHigh?: number | null;
+  /** @nullable */
+  leaseRateLow?: number | null;
+  /** @nullable */
+  marketValue?: number | null;
+}
+
+export interface MarketRateFeedbackAircraft {
+  vintage: number;
+  manufacturer: string;
+  aircraftType: string;
+  aircraftRole: string;
+  marketGroup: string;
+  family: string;
+  icao1: string;
+  icao2: string;
+}
+
+export type MarketRateFeedbackCaseStatus = typeof MarketRateFeedbackCaseStatus[keyof typeof MarketRateFeedbackCaseStatus];
+
+
+export const MarketRateFeedbackCaseStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
+} as const;
+
+export interface MarketRateFeedbackCase {
+  id: number;
+  recordId: number;
+  aircraft: MarketRateFeedbackAircraft;
+  originalValues: MarketRateFeedbackValues;
+  proposedValues: MarketRateFeedbackValues;
+  rationale: string;
+  status: MarketRateFeedbackCaseStatus;
+  /** @nullable */
+  reviewNote: string | null;
+  submittedAt: string;
+  /** @nullable */
+  reviewedAt: string | null;
+}
+
+export interface MarketRateFeedbackCaseList {
+  cases: MarketRateFeedbackCase[];
+}
+
+export interface MarketRateFeedbackInput {
+  /** @minimum 1 */
+  recordId: number;
+  proposedValues: MarketRateFeedbackValues;
+  /**
+     * @minLength 3
+     * @maxLength 2000
+     */
+  rationale: string;
+}
+
 export interface RegistryRecords {
   rows: RegistryRecord[];
   total: number;
@@ -1433,6 +1492,19 @@ export type GetEmissionsRecordsDirection = typeof GetEmissionsRecordsDirection[k
 export const GetEmissionsRecordsDirection = {
   asc: 'asc',
   desc: 'desc',
+} as const;
+
+export type GetMarketRateFeedbackCasesParams = {
+status?: GetMarketRateFeedbackCasesStatus;
+};
+
+export type GetMarketRateFeedbackCasesStatus = typeof GetMarketRateFeedbackCasesStatus[keyof typeof GetMarketRateFeedbackCasesStatus];
+
+
+export const GetMarketRateFeedbackCasesStatus = {
+  pending: 'pending',
+  approved: 'approved',
+  rejected: 'rejected',
 } as const;
 
 export type GetAviationFinanceParams = {

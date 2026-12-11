@@ -12,6 +12,7 @@ import OrdersPage from '@/pages/orders';
 import UtilisationPage from '@/pages/utilisation';
 import AviationFinancePage from '@/pages/aviation-finance';
 import MarketRatesPage from "@/pages/market-rates";
+import MarketRateFeedbackPage from "@/pages/market-rate-feedback";
 import EmissionsPage from "@/pages/emissions";
 import RegistryPage from "@/pages/registry";
 import RegistryCorrectionsPage from "@/pages/registry-corrections";
@@ -47,6 +48,7 @@ function Router() {
         <Route path="/aircraft-utilisation" component={UtilisationPage} />
         <Route path="/aviation-finance" component={AviationFinancePage} />
         <Route path="/market-value-lease-rates" component={MarketRatesPage} />
+        <Route path="/market-rate-feedback" component={MarketRateFeedbackPage} />
         <Route path="/emissions" component={EmissionsPage} />
         <Route path="/aircraft-registry" component={RegistryPage} />
         <Route path="/registry-corrections" component={RegistryCorrectionsPage} />

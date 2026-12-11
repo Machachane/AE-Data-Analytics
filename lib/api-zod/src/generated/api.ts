@@ -1188,6 +1188,143 @@ export const GetMarketRatesResponse = zod.object({
 
 
 /**
+ * @summary Private market-rate feedback cases for internal review
+ */
+export const GetMarketRateFeedbackCasesQueryParams = zod.object({
+  "status": zod.enum(['pending', 'approved', 'rejected']).optional()
+})
+
+export const GetMarketRateFeedbackCasesResponse = zod.object({
+  "cases": zod.array(zod.object({
+  "id": zod.number().int(),
+  "recordId": zod.number().int(),
+  "aircraft": zod.object({
+  "vintage": zod.number().int(),
+  "manufacturer": zod.string(),
+  "aircraftType": zod.string(),
+  "aircraftRole": zod.string(),
+  "marketGroup": zod.string(),
+  "family": zod.string(),
+  "icao1": zod.string(),
+  "icao2": zod.string()
+}),
+  "originalValues": zod.object({
+  "leaseRateHigh": zod.number().nullish(),
+  "leaseRateLow": zod.number().nullish(),
+  "marketValue": zod.number().nullish()
+}),
+  "proposedValues": zod.object({
+  "leaseRateHigh": zod.number().nullish(),
+  "leaseRateLow": zod.number().nullish(),
+  "marketValue": zod.number().nullish()
+}),
+  "rationale": zod.string(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "reviewNote": zod.string().nullable(),
+  "submittedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable()
+}))
+})
+
+
+/**
+ * @summary Submit a market-rate suggestion for internal review
+ */
+
+export const submitMarketRateFeedbackBodyRationaleMin = 3;
+export const submitMarketRateFeedbackBodyRationaleMax = 2000;
+
+
+
+export const SubmitMarketRateFeedbackBody = zod.object({
+  "recordId": zod.number().int().min(1),
+  "proposedValues": zod.object({
+  "leaseRateHigh": zod.number().nullish(),
+  "leaseRateLow": zod.number().nullish(),
+  "marketValue": zod.number().nullish()
+}),
+  "rationale": zod.string().min(submitMarketRateFeedbackBodyRationaleMin).max(submitMarketRateFeedbackBodyRationaleMax)
+})
+
+export const SubmitMarketRateFeedbackResponse = zod.object({
+  "id": zod.number().int(),
+  "recordId": zod.number().int(),
+  "aircraft": zod.object({
+  "vintage": zod.number().int(),
+  "manufacturer": zod.string(),
+  "aircraftType": zod.string(),
+  "aircraftRole": zod.string(),
+  "marketGroup": zod.string(),
+  "family": zod.string(),
+  "icao1": zod.string(),
+  "icao2": zod.string()
+}),
+  "originalValues": zod.object({
+  "leaseRateHigh": zod.number().nullish(),
+  "leaseRateLow": zod.number().nullish(),
+  "marketValue": zod.number().nullish()
+}),
+  "proposedValues": zod.object({
+  "leaseRateHigh": zod.number().nullish(),
+  "leaseRateLow": zod.number().nullish(),
+  "marketValue": zod.number().nullish()
+}),
+  "rationale": zod.string(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "reviewNote": zod.string().nullable(),
+  "submittedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable()
+})
+
+
+
+
+
+export const ReviewMarketRateFeedbackParams = zod.object({
+  "id": zod.coerce.number().int().min(1)
+})
+
+export const reviewMarketRateFeedbackBodyReviewNoteMax = 2000;
+
+
+
+export const ReviewMarketRateFeedbackBody = zod.object({
+  "decision": zod.enum(['approve', 'reject']),
+  "reviewNote": zod.string().max(reviewMarketRateFeedbackBodyReviewNoteMax).optional()
+})
+
+export const ReviewMarketRateFeedbackResponse = zod.object({
+  "id": zod.number().int(),
+  "recordId": zod.number().int(),
+  "aircraft": zod.object({
+  "vintage": zod.number().int(),
+  "manufacturer": zod.string(),
+  "aircraftType": zod.string(),
+  "aircraftRole": zod.string(),
+  "marketGroup": zod.string(),
+  "family": zod.string(),
+  "icao1": zod.string(),
+  "icao2": zod.string()
+}),
+  "originalValues": zod.object({
+  "leaseRateHigh": zod.number().nullish(),
+  "leaseRateLow": zod.number().nullish(),
+  "marketValue": zod.number().nullish()
+}),
+  "proposedValues": zod.object({
+  "leaseRateHigh": zod.number().nullish(),
+  "leaseRateLow": zod.number().nullish(),
+  "marketValue": zod.number().nullish()
+}),
+  "rationale": zod.string(),
+  "status": zod.enum(['pending', 'approved', 'rejected']),
+  "reviewNote": zod.string().nullable(),
+  "submittedAt": zod.coerce.date(),
+  "reviewedAt": zod.coerce.date().nullable()
+})
+
+
+/**
  * @summary Aviation finance rankings and fixed reference analysis from the three imported workbooks
  */
 export const GetAviationFinanceQueryParams = zod.object({
