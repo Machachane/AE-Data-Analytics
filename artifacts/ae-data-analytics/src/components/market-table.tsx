@@ -1,13 +1,11 @@
 import { useMemo, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { getGetMarketRateFeedbackCasesQueryKey, submitMarketRateFeedback } from "@workspace/api-client-react";
-import type { MarketRateFeedbackValues, MarketRateRecord } from "@workspace/api-client-react";
-import { AlertTriangle, ArrowDown, ArrowUp, Check, Download, Loader2, PencilLine, Search } from "lucide-react";
+import type { MarketRateRecord } from "@workspace/api-client-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Download, PencilLine, Search } from "lucide-react";
 import { Link } from "wouter";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { downloadCSV, nf } from "@/lib/deliveries";
 import { f2, isReversed } from "@/lib/market-rates";
+import { MarketRateFeedbackDialog } from "@/components/market-rate-feedback-dialog";
 
 type K = keyof MarketRateRecord;
 const COLS: { k: K; l: string; num?: boolean; w: number }[] = [
@@ -24,26 +22,10 @@ const COLS: { k: K; l: string; num?: boolean; w: number }[] = [
   { k: "marketValue", l: "Market Value", num: true, w: 96 },
   { k: "technology", l: "Technology", w: 140 },
 ];
-const FEEDBACK_FIELDS: { key: keyof MarketRateFeedbackValues; label: string }[] = [
-  { key: "leaseRateHigh", label: "Lease Rate High" },
-  { key: "leaseRateLow", label: "Lease Rate Low" },
-  { key: "marketValue", label: "Market Value" },
-];
-const errorText = (error: unknown) => {
-  const value = error as { data?: { error?: unknown }; message?: unknown };
-  return typeof value?.data?.error === "string" ? value.data.error :
-    typeof value?.message === "string" ? value.message : "The suggestion could not be submitted. Please try again.";
-};
-
 export function MarketTable({ rows, loading }: { rows: MarketRateRecord[]; loading: boolean }) {
-  const qc = useQueryClient();
   const [sort, setSort] = useState<{ k: K; dir: 1 | -1 }>({ k: "marketValue", dir: 1 });
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<MarketRateRecord | null>(null);
-  const [values, setValues] = useState<Record<keyof MarketRateFeedbackValues, string>>({ leaseRateHigh: "", leaseRateLow: "", marketValue: "" });
-  const [rationale, setRationale] = useState("");
-  const [submitError, setSubmitError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState("");
   const view = useMemo(() => {
     const s = search.trim().toLowerCase();
@@ -56,49 +38,7 @@ export function MarketTable({ rows, loading }: { rows: MarketRateRecord[]; loadi
       return c || a.id - b.id;
     });
   }, [rows, search, sort]);
-  const changedValues = useMemo<MarketRateFeedbackValues>(() => {
-    if (!selected) return {};
-    const changes: MarketRateFeedbackValues = {};
-    for (const field of FEEDBACK_FIELDS) {
-      const raw = values[field.key].trim();
-      const next = raw === "" ? null : Number(raw);
-      if (raw !== "" && !Number.isFinite(next)) continue;
-      if (next !== selected[field.key]) changes[field.key] = next;
-    }
-    return changes;
-  }, [selected, values]);
-  const hasInvalidValue = FEEDBACK_FIELDS.some(field => values[field.key].trim() !== "" && !Number.isFinite(Number(values[field.key])));
-  const openFeedback = (row: MarketRateRecord) => {
-    setSelected(row);
-    setValues({
-      leaseRateHigh: row.leaseRateHigh == null ? "" : String(row.leaseRateHigh),
-      leaseRateLow: row.leaseRateLow == null ? "" : String(row.leaseRateLow),
-      marketValue: row.marketValue == null ? "" : String(row.marketValue),
-    });
-    setRationale("");
-    setSubmitError("");
-  };
-  const submitFeedback = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!selected || !Object.keys(changedValues).length || hasInvalidValue || rationale.trim().length < 3 || submitting) return;
-    setSubmitting(true);
-    setSubmitError("");
-    try {
-      await submitMarketRateFeedback({
-        recordId: selected.id,
-        proposedValues: changedValues,
-        rationale: rationale.trim(),
-      });
-      await qc.invalidateQueries({ queryKey: getGetMarketRateFeedbackCasesQueryKey() });
-      setSelected(null);
-      setSubmitSuccess("Feedback sent for internal review.");
-      window.setTimeout(() => setSubmitSuccess(""), 5000);
-    } catch (error) {
-      setSubmitError(errorText(error));
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const openFeedback = (row: MarketRateRecord) => setSelected(row);
   const csv = () => downloadCSV("market-value-lease-rates-filtered.csv", view.map((r) => ({ vintage: r.vintage, manufacturer: r.manufacturer, aircraft_type: r.aircraftType, aircraft_role: r.aircraftRole, aircraft_market_group: r.marketGroup, family: r.family, icao_code_1: r.icao1, icao_code_2: r.icao2, lease_rate_high_usd_m: r.leaseRateHigh ?? "", lease_rate_low_usd_m: r.leaseRateLow ?? "", market_value_usd_m: r.marketValue ?? "", technology: r.technology, reversed_lease_bounds: isReversed(r) ? "yes" : "" })));
   return (
     <section className="panel flex min-w-0 flex-col rounded-[3px] bg-card">
@@ -162,40 +102,15 @@ export function MarketTable({ rows, loading }: { rows: MarketRateRecord[]; loadi
       <div className="flex justify-between px-2 py-1.5 text-[11px] text-muted-foreground print:hidden">
         <span className="tnum" data-testid="text-row-count">{nf(view.length)} rows</span><span>Scroll to browse &middot; highlighted rows have high below low in source</span>
       </div>
-      <Dialog open={!!selected} onOpenChange={(open) => { if (!open && !submitting) setSelected(null); }}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle>Suggest valuation feedback</DialogTitle>
-            <DialogDescription>Suggestions are saved as private cases. Approved values will update this table without changing the imported source file.</DialogDescription>
-          </DialogHeader>
-          {selected && <form onSubmit={submitFeedback} className="space-y-4">
-            <div className="rounded border border-border bg-card/70 px-3 py-2 text-[12px]" data-testid={`selected-market-record-${selected.id}`}>
-              <div className="font-semibold">{selected.manufacturer} {selected.aircraftType} · {selected.vintage}</div>
-              <div className="mt-0.5 text-muted-foreground">{selected.aircraftRole || "Role not stated"} · ICAO {selected.icao1 || selected.icao2 || "—"}</div>
-            </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              {FEEDBACK_FIELDS.map(field => (
-                <label key={field.key} className="space-y-1 text-[11px] font-medium">
-                  <span>{field.label} (USD M)</span>
-                  <input data-testid={`input-market-feedback-${field.key}`} type="number" step="any" value={values[field.key]} onChange={event => setValues(current => ({ ...current, [field.key]: event.target.value }))} className="h-8 w-full rounded border border-input bg-background px-2 text-[12px] font-normal focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
-                  <span className="block font-normal text-muted-foreground">Current: {f2(selected[field.key])}</span>
-                </label>
-              ))}
-            </div>
-            <label className="block space-y-1 text-[11px] font-medium">
-              <span>Why should this valuation be changed?</span>
-              <textarea data-testid="input-market-feedback-rationale" value={rationale} maxLength={2000} required minLength={3} rows={3} onChange={event => setRationale(event.target.value)} placeholder="Explain the suggestion or provide supporting context…" className="w-full resize-y rounded border border-input bg-background p-2 text-[12px] font-normal focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" />
-            </label>
-            {submitError && <p role="alert" data-testid="status-market-feedback-error" className="rounded border border-destructive/40 bg-destructive/10 p-2 text-[12px]">{submitError}</p>}
-            <DialogFooter>
-              <button type="button" onClick={() => setSelected(null)} disabled={submitting} className="rounded border border-border px-3 py-2 text-[12px] hover:bg-accent disabled:opacity-50">Cancel</button>
-              <button type="submit" data-testid="button-submit-market-feedback" disabled={submitting || hasInvalidValue || !Object.keys(changedValues).length || rationale.trim().length < 3} className="inline-flex items-center gap-1.5 rounded bg-primary px-3 py-2 text-[12px] font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
-                {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}{submitting ? "Submitting…" : "Send for review"}
-              </button>
-            </DialogFooter>
-          </form>}
-        </DialogContent>
-      </Dialog>
+      <MarketRateFeedbackDialog
+        record={selected}
+        onClose={() => setSelected(null)}
+        onSubmitted={() => {
+          setSelected(null);
+          setSubmitSuccess("Feedback sent for internal review.");
+          window.setTimeout(() => setSubmitSuccess(""), 5000);
+        }}
+      />
     </section>
   );
 }

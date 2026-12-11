@@ -646,6 +646,36 @@ export interface MarketRateFeedbackValues {
   marketValue?: number | null;
 }
 
+export interface MarketRateFeedbackEvidence {
+  /**
+     * @minLength 1
+     * @maxLength 255
+     */
+  name: string;
+  /** @minimum 1 */
+  size: number;
+  contentType: string;
+  objectPath: string;
+}
+
+export interface MarketRateEvidenceUploadInput {
+  /**
+     * @minLength 1
+     * @maxLength 255
+     */
+  name: string;
+  /** @minimum 1 */
+  size: number;
+  /** @minLength 1 */
+  contentType: string;
+}
+
+export interface MarketRateEvidenceUpload {
+  uploadURL: string;
+  objectPath: string;
+  metadata: MarketRateEvidenceUploadInput;
+}
+
 export interface MarketRateFeedbackAircraft {
   vintage: number;
   manufacturer: string;
@@ -672,6 +702,7 @@ export interface MarketRateFeedbackCase {
   aircraft: MarketRateFeedbackAircraft;
   originalValues: MarketRateFeedbackValues;
   proposedValues: MarketRateFeedbackValues;
+  evidence: MarketRateFeedbackEvidence[];
   rationale: string;
   status: MarketRateFeedbackCaseStatus;
   /** @nullable */
@@ -694,6 +725,8 @@ export interface MarketRateFeedbackInput {
      * @maxLength 2000
      */
   rationale: string;
+  /** @maxItems 5 */
+  evidence?: MarketRateFeedbackEvidence[];
 }
 
 export interface RegistryRecords {

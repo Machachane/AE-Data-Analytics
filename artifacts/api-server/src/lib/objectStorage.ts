@@ -111,7 +111,7 @@ export class ObjectStorageService {
     return new Response(webStream, { headers });
   }
 
-  async getObjectEntityUploadURL(): Promise<string> {
+  async getObjectEntityUploadURL(directory: string = 'uploads'): Promise<string> {
     const privateObjectDir = this.getPrivateObjectDir();
     if (!privateObjectDir) {
       throw new Error(
@@ -119,9 +119,12 @@ export class ObjectStorageService {
           'tool and set PRIVATE_OBJECT_DIR env var.',
       );
     }
+    if (!/^[a-z0-9/-]+$/.test(directory) || directory.startsWith('/') || directory.endsWith('/') || directory.split('/').some(part => part === '.' || part === '..')) {
+      throw new Error('Invalid private upload directory');
+    }
 
     const objectId = randomUUID();
-    const fullPath = `${privateObjectDir}/uploads/${objectId}`;
+    const fullPath = `${privateObjectDir}/${directory}/${objectId}`;
 
     const { bucketName, objectName } = parseObjectPath(fullPath);
 

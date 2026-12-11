@@ -1194,6 +1194,11 @@ export const GetMarketRateFeedbackCasesQueryParams = zod.object({
   "status": zod.enum(['pending', 'approved', 'rejected']).optional()
 })
 
+export const getMarketRateFeedbackCasesResponseCasesItemEvidenceItemNameMax = 255;
+
+
+
+
 export const GetMarketRateFeedbackCasesResponse = zod.object({
   "cases": zod.array(zod.object({
   "id": zod.number().int(),
@@ -1218,6 +1223,12 @@ export const GetMarketRateFeedbackCasesResponse = zod.object({
   "leaseRateLow": zod.number().nullish(),
   "marketValue": zod.number().nullish()
 }),
+  "evidence": zod.array(zod.object({
+  "name": zod.string().min(1).max(getMarketRateFeedbackCasesResponseCasesItemEvidenceItemNameMax),
+  "size": zod.number().int().min(1),
+  "contentType": zod.string(),
+  "objectPath": zod.string()
+})),
   "rationale": zod.string(),
   "status": zod.enum(['pending', 'approved', 'rejected']),
   "reviewNote": zod.string().nullable(),
@@ -1234,6 +1245,11 @@ export const GetMarketRateFeedbackCasesResponse = zod.object({
 export const submitMarketRateFeedbackBodyRationaleMin = 3;
 export const submitMarketRateFeedbackBodyRationaleMax = 2000;
 
+export const submitMarketRateFeedbackBodyEvidenceItemNameMax = 255;
+
+
+export const submitMarketRateFeedbackBodyEvidenceMax = 5;
+
 
 
 export const SubmitMarketRateFeedbackBody = zod.object({
@@ -1243,8 +1259,19 @@ export const SubmitMarketRateFeedbackBody = zod.object({
   "leaseRateLow": zod.number().nullish(),
   "marketValue": zod.number().nullish()
 }),
-  "rationale": zod.string().min(submitMarketRateFeedbackBodyRationaleMin).max(submitMarketRateFeedbackBodyRationaleMax)
+  "rationale": zod.string().min(submitMarketRateFeedbackBodyRationaleMin).max(submitMarketRateFeedbackBodyRationaleMax),
+  "evidence": zod.array(zod.object({
+  "name": zod.string().min(1).max(submitMarketRateFeedbackBodyEvidenceItemNameMax),
+  "size": zod.number().int().min(1),
+  "contentType": zod.string(),
+  "objectPath": zod.string()
+})).max(submitMarketRateFeedbackBodyEvidenceMax).optional()
 })
+
+export const submitMarketRateFeedbackResponseEvidenceItemNameMax = 255;
+
+
+
 
 export const SubmitMarketRateFeedbackResponse = zod.object({
   "id": zod.number().int(),
@@ -1269,12 +1296,63 @@ export const SubmitMarketRateFeedbackResponse = zod.object({
   "leaseRateLow": zod.number().nullish(),
   "marketValue": zod.number().nullish()
 }),
+  "evidence": zod.array(zod.object({
+  "name": zod.string().min(1).max(submitMarketRateFeedbackResponseEvidenceItemNameMax),
+  "size": zod.number().int().min(1),
+  "contentType": zod.string(),
+  "objectPath": zod.string()
+})),
   "rationale": zod.string(),
   "status": zod.enum(['pending', 'approved', 'rejected']),
   "reviewNote": zod.string().nullable(),
   "submittedAt": zod.coerce.date(),
   "reviewedAt": zod.coerce.date().nullable()
 })
+
+
+/**
+ * @summary Request a private upload URL for valuation evidence
+ */
+export const requestMarketRateEvidenceUploadBodyNameMax = 255;
+
+
+
+
+
+export const RequestMarketRateEvidenceUploadBody = zod.object({
+  "name": zod.string().min(1).max(requestMarketRateEvidenceUploadBodyNameMax),
+  "size": zod.number().int().min(1),
+  "contentType": zod.string().min(1)
+})
+
+export const requestMarketRateEvidenceUploadResponseMetadataNameMax = 255;
+
+
+
+
+
+export const RequestMarketRateEvidenceUploadResponse = zod.object({
+  "uploadURL": zod.string().url(),
+  "objectPath": zod.string(),
+  "metadata": zod.object({
+  "name": zod.string().min(1).max(requestMarketRateEvidenceUploadResponseMetadataNameMax),
+  "size": zod.number().int().min(1),
+  "contentType": zod.string().min(1)
+})
+})
+
+
+
+export const getMarketRateFeedbackEvidencePathEvidenceIndexMin = 0;
+
+
+
+export const GetMarketRateFeedbackEvidenceParams = zod.object({
+  "caseId": zod.coerce.number().int().min(1),
+  "evidenceIndex": zod.coerce.number().int().min(getMarketRateFeedbackEvidencePathEvidenceIndexMin)
+})
+
+export const GetMarketRateFeedbackEvidenceResponse = zod.unknown()
 
 
 
@@ -1292,6 +1370,11 @@ export const ReviewMarketRateFeedbackBody = zod.object({
   "decision": zod.enum(['approve', 'reject']),
   "reviewNote": zod.string().max(reviewMarketRateFeedbackBodyReviewNoteMax).optional()
 })
+
+export const reviewMarketRateFeedbackResponseEvidenceItemNameMax = 255;
+
+
+
 
 export const ReviewMarketRateFeedbackResponse = zod.object({
   "id": zod.number().int(),
@@ -1316,6 +1399,12 @@ export const ReviewMarketRateFeedbackResponse = zod.object({
   "leaseRateLow": zod.number().nullish(),
   "marketValue": zod.number().nullish()
 }),
+  "evidence": zod.array(zod.object({
+  "name": zod.string().min(1).max(reviewMarketRateFeedbackResponseEvidenceItemNameMax),
+  "size": zod.number().int().min(1),
+  "contentType": zod.string(),
+  "objectPath": zod.string()
+})),
   "rationale": zod.string(),
   "status": zod.enum(['pending', 'approved', 'rejected']),
   "reviewNote": zod.string().nullable(),

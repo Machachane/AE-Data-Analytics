@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { MarketRateFeedbackEvidence } from './marketRateFeedbackEvidence';
 import type { MarketRateFeedbackValues } from './marketRateFeedbackValues';
 
 export interface MarketRateFeedbackInput {
@@ -16,4 +17,6 @@ export interface MarketRateFeedbackInput {
      * @maxLength 2000
      */
   rationale: string;
+  /** @maxItems 5 */
+  evidence?: MarketRateFeedbackEvidence[];
 }

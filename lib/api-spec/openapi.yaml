@@ -483,6 +483,39 @@ paths:
         "400": { description: Invalid market-rate suggestion }
         "401": { description: Team sign-in required }
         "404": { description: Valuation record not found }
+  /market-value-lease-rates/feedback/uploads/request-url:
+    post:
+      operationId: requestMarketRateEvidenceUpload
+      tags: [market-rates]
+      summary: Request a private upload URL for valuation evidence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MarketRateEvidenceUploadInput" }
+      responses:
+        "200":
+          description: Private upload URL generated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MarketRateEvidenceUpload" }
+        "400": { description: Unsupported file or invalid metadata }
+        "401": { description: Team sign-in required }
+  /market-value-lease-rates/feedback/{caseId}/evidence/{evidenceIndex}:
+    get:
+      operationId: getMarketRateFeedbackEvidence
+      tags: [market-rates]
+      parameters:
+        - { name: caseId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: evidenceIndex, in: path, required: true, schema: { type: integer, minimum: 0 } }
+      responses:
+        "200":
+          description: Private evidence file
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "401": { description: Team sign-in required }
+        "404": { description: Evidence not found }
   /market-value-lease-rates/feedback/{id}:
     patch:
       operationId: reviewMarketRateFeedback
@@ -1160,6 +1193,28 @@ components:
         leaseRateHigh: { type: [number, "null"] }
         leaseRateLow: { type: [number, "null"] }
         marketValue: { type: [number, "null"] }
+    MarketRateFeedbackEvidence:
+      type: object
+      required: [name, size, contentType, objectPath]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 255 }
+        size: { type: integer, minimum: 1 }
+        contentType: { type: string }
+        objectPath: { type: string }
+    MarketRateEvidenceUploadInput:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 255 }
+        size: { type: integer, minimum: 1 }
+        contentType: { type: string, minLength: 1 }
+    MarketRateEvidenceUpload:
+      type: object
+      required: [uploadURL, objectPath, metadata]
+      properties:
+        uploadURL: { type: string, format: uri }
+        objectPath: { type: string }
+        metadata: { $ref: "#/components/schemas/MarketRateEvidenceUploadInput" }
     MarketRateFeedbackAircraft:
       type: object
       required: [vintage, manufacturer, aircraftType, aircraftRole, marketGroup, family, icao1, icao2]
@@ -1174,13 +1229,14 @@ components:
         icao2: { type: string }
     MarketRateFeedbackCase:
       type: object
-      required: [id, recordId, aircraft, originalValues, proposedValues, rationale, status, reviewNote, submittedAt, reviewedAt]
+      required: [id, recordId, aircraft, originalValues, proposedValues, evidence, rationale, status, reviewNote, submittedAt, reviewedAt]
       properties:
         id: { type: integer }
         recordId: { type: integer }
         aircraft: { $ref: "#/components/schemas/MarketRateFeedbackAircraft" }
         originalValues: { $ref: "#/components/schemas/MarketRateFeedbackValues" }
         proposedValues: { $ref: "#/components/schemas/MarketRateFeedbackValues" }
+        evidence: { type: array, items: { $ref: "#/components/schemas/MarketRateFeedbackEvidence" } }
         rationale: { type: string }
         status: { type: string, enum: [pending, approved, rejected] }
         reviewNote: { type: [string, "null"] }
@@ -1198,6 +1254,10 @@ components:
         recordId: { type: integer, minimum: 1 }
         proposedValues: { $ref: "#/components/schemas/MarketRateFeedbackValues" }
         rationale: { type: string, minLength: 3, maxLength: 2000 }
+        evidence:
+          type: array
+          maxItems: 5
+          items: { $ref: "#/components/schemas/MarketRateFeedbackEvidence" }
     RegistryRecords:
       type: object
       required: [rows, total, nextOffset]

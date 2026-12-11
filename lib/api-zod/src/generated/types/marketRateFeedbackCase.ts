@@ -7,6 +7,7 @@
  */
 import type { MarketRateFeedbackAircraft } from './marketRateFeedbackAircraft';
 import type { MarketRateFeedbackCaseStatus } from './marketRateFeedbackCaseStatus';
+import type { MarketRateFeedbackEvidence } from './marketRateFeedbackEvidence';
 import type { MarketRateFeedbackValues } from './marketRateFeedbackValues';
 
 export interface MarketRateFeedbackCase {
@@ -15,6 +16,7 @@ export interface MarketRateFeedbackCase {
   aircraft: MarketRateFeedbackAircraft;
   originalValues: MarketRateFeedbackValues;
   proposedValues: MarketRateFeedbackValues;
+  evidence: MarketRateFeedbackEvidence[];
   rationale: string;
   status: MarketRateFeedbackCaseStatus;
   /** @nullable */

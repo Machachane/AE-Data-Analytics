@@ -19,12 +19,20 @@ export type MarketRateFeedbackAircraft = {
   icao2: string;
 };
 
+export type MarketRateFeedbackEvidence = {
+  name: string;
+  size: number;
+  contentType: string;
+  objectPath: string;
+};
+
 export const marketRateFeedbackCasesTable = pgTable("market_rate_feedback_cases", {
   id: serial("id").primaryKey(),
   recordId: integer("record_id").notNull(),
   aircraft: jsonb("aircraft").$type<MarketRateFeedbackAircraft>().notNull(),
   originalValues: jsonb("original_values").$type<MarketRateFeedbackValues>().notNull(),
   proposedValues: jsonb("proposed_values").$type<MarketRateFeedbackValues>().notNull(),
+  evidence: jsonb("evidence").$type<MarketRateFeedbackEvidence[]>().notNull().default([]),
   rationale: text("rationale").notNull(),
   status: text("status").notNull().default("pending"),
   reviewNote: text("review_note"),

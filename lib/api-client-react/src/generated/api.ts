@@ -55,6 +55,8 @@ import type {
   GetUtilisationParams,
   HealthStatus,
   JurisdictionRiskDataset,
+  MarketRateEvidenceUpload,
+  MarketRateEvidenceUploadInput,
   MarketRateFeedbackCase,
   MarketRateFeedbackCaseList,
   MarketRateFeedbackInput,
@@ -2493,6 +2495,170 @@ export const useSubmitMarketRateFeedback = <TError = ErrorType<void>,
       > => {
       return useMutation(getSubmitMarketRateFeedbackMutationOptions(options));
     }
+
+export const getRequestMarketRateEvidenceUploadUrl = () => {
+
+
+
+
+  return `/api/market-value-lease-rates/feedback/uploads/request-url`
+}
+
+/**
+ * @summary Request a private upload URL for valuation evidence
+ */
+export const requestMarketRateEvidenceUpload = async (marketRateEvidenceUploadInput: MarketRateEvidenceUploadInput, options?: Parameters<typeof customFetch>[1]): Promise<MarketRateEvidenceUpload> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<MarketRateEvidenceUpload>(getRequestMarketRateEvidenceUploadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(marketRateEvidenceUploadInput)
+  }
+);}
+
+
+
+
+
+export const getRequestMarketRateEvidenceUploadMutationKey = () => ['requestMarketRateEvidenceUpload'] as const;
+
+export const getRequestMarketRateEvidenceUploadMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestMarketRateEvidenceUpload>>, TError,RequestMarketRateEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestMarketRateEvidenceUpload>>, TError,RequestMarketRateEvidenceUploadMutationVariables, TContext> => {
+
+const mutationKey = getRequestMarketRateEvidenceUploadMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestMarketRateEvidenceUpload>>, RequestMarketRateEvidenceUploadMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestMarketRateEvidenceUpload(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestMarketRateEvidenceUploadMutationResult = NonNullable<Awaited<ReturnType<typeof requestMarketRateEvidenceUpload>>>
+    export type RequestMarketRateEvidenceUploadMutationBody = BodyType<MarketRateEvidenceUploadInput>
+    export type RequestMarketRateEvidenceUploadMutationError = ErrorType<void>
+    export type RequestMarketRateEvidenceUploadMutationVariables = {data: BodyType<MarketRateEvidenceUploadInput>}
+
+    /**
+ * @summary Request a private upload URL for valuation evidence
+ */
+export const useRequestMarketRateEvidenceUpload = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestMarketRateEvidenceUpload>>, TError,RequestMarketRateEvidenceUploadMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof requestMarketRateEvidenceUpload>>,
+        TError,
+        RequestMarketRateEvidenceUploadMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestMarketRateEvidenceUploadMutationOptions(options));
+    }
+
+export const getGetMarketRateFeedbackEvidenceUrl = (caseId: number,
+    evidenceIndex: number,) => {
+
+
+
+
+  return `/api/market-value-lease-rates/feedback/${caseId}/evidence/${evidenceIndex}`
+}
+
+export const getMarketRateFeedbackEvidence = async (caseId: number,
+    evidenceIndex: number, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetMarketRateFeedbackEvidenceUrl(caseId,evidenceIndex),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMarketRateFeedbackEvidenceQueryKey = (caseId: number,
+    evidenceIndex: number,) => {
+    return [
+    `/api/market-value-lease-rates/feedback/${caseId}/evidence/${evidenceIndex}`
+    ] as const;
+    }
+
+
+export const getGetMarketRateFeedbackEvidenceQueryOptions = <TData = Awaited<ReturnType<typeof getMarketRateFeedbackEvidence>>, TError = ErrorType<void>>(caseId: number,
+    evidenceIndex: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMarketRateFeedbackEvidence>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMarketRateFeedbackEvidenceQueryKey(caseId,evidenceIndex);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarketRateFeedbackEvidence>>> = ({ signal }) => getMarketRateFeedbackEvidence(caseId,evidenceIndex, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: caseId !== null && caseId !== undefined && evidenceIndex !== null && evidenceIndex !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMarketRateFeedbackEvidence>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMarketRateFeedbackEvidenceQueryResult = NonNullable<Awaited<ReturnType<typeof getMarketRateFeedbackEvidence>>>
+export type GetMarketRateFeedbackEvidenceQueryError = ErrorType<void>
+
+
+
+export function useGetMarketRateFeedbackEvidence<TData = Awaited<ReturnType<typeof getMarketRateFeedbackEvidence>>, TError = ErrorType<void>>(
+ caseId: number,
+    evidenceIndex: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMarketRateFeedbackEvidence>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMarketRateFeedbackEvidenceQueryOptions(caseId,evidenceIndex,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getReviewMarketRateFeedbackUrl = (id: number,) => {
 

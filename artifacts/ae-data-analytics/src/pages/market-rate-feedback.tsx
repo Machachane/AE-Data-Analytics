@@ -175,6 +175,23 @@ function FeedbackCaseCard({ item, note, onNoteChange, busy, anyBusy, onApprove, 
           <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Submitter’s explanation</div>
           <p className="mt-1 whitespace-pre-wrap text-[12px] leading-relaxed">{item.rationale}</p>
         </div>
+        {item.evidence.length > 0 && <div className="rounded border border-border bg-background/40 px-3 py-2" data-testid={`market-feedback-evidence-${item.id}`}>
+          <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Evidence</div>
+          <ul className="mt-1 space-y-1">
+            {item.evidence.map((file, index) => (
+              <li key={`${file.objectPath}-${index}`}>
+                <a
+                  href={`/api/market-value-lease-rates/feedback/${item.id}/evidence/${index}`}
+                  data-testid={`link-market-feedback-evidence-${item.id}-${index}`}
+                  className="inline-flex max-w-full items-center gap-2 text-[11px] text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary"
+                >
+                  <span className="truncate">{file.name}</span>
+                  <span className="shrink-0 text-muted-foreground">{(file.size / (1024 * 1024)).toFixed(1)} MB</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>}
         {item.status !== "pending" && <div className="text-[11px] text-muted-foreground">Reviewed {item.reviewedAt ? date(item.reviewedAt) : ""}{item.reviewNote ? ` · ${item.reviewNote}` : ""}</div>}
         {item.status === "pending" && <>
           <label className="block space-y-1 text-[11px] font-medium">
