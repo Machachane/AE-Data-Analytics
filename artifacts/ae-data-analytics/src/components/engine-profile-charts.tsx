@@ -115,12 +115,12 @@ export function CertificationList({ entries, selected, onPick, loading }: { entr
         </span>
       </div>
       <div className="thin-scroll h-[226px] overflow-y-auto py-0.5" role="list">
-        {loading ? Array.from({ length: 10 }).map((_, i) => <Skeleton key={i} className="mx-2 my-1 h-3.5" />) : shown.map((e) => {
+        {loading ? Array.from({ length: 10 }).map((_, i) => <Skeleton key={i} className="mx-2 my-1 h-3.5" />) : shown.map((e, i) => {
           const on = selected.includes(e.variant);
           return (
             <button key={`${e.variant}|${e.date}`} role="listitem" aria-pressed={on} data-testid={`cert-${e.variant}-${e.date}`} onClick={() => onPick(e.variant)}
               title={`${lbl(e.variant)} certified ${e.date || "(blank)"}; ${e.rows} profile entr${e.rows === 1 ? "y" : "ies"}${on ? " (click to clear)" : " (click to filter variant)"}`}
-              className={`grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-1.5 px-2 py-[2px] text-left text-[11px] transition-colors hover:bg-primary/10 focus-visible:bg-primary/15 focus-visible:outline-none ${on ? "bg-primary/20 font-semibold" : selected.length ? "opacity-55" : ""}`}>
+              className={`ae-data-row grid w-full grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-1.5 px-2 py-[2px] text-left text-[11px] focus-visible:outline-none ${on ? "ae-data-row-selected font-semibold" : `${i % 2 ? "ae-data-row-odd" : "ae-data-row-even"} ${selected.length ? "opacity-55" : ""}`}`}>
               <span className="truncate font-medium">{lbl(e.variant)}</span>
               <span className="tnum">{e.date || "\u2014"}</span>
             </button>
@@ -208,7 +208,7 @@ export function EngineDetailTable({ rows, loading }: { rows: EngineProfileRecord
                   <button onClick={() => setQ("")} className="mt-2 rounded-[3px] bg-primary px-3 py-1 text-[12px] text-primary-foreground">Clear search</button>
                 </td></tr>
               ) : view.map((r, i) => (
-                <tr key={r.id} data-testid={`row-detail-${r.id}`} className={`align-top hover:bg-primary/10 ${i % 2 ? "bg-foreground/[0.045]" : ""}`}>
+                <tr key={r.id} data-testid={`row-detail-${r.id}`} className={`ae-data-row align-top ${i % 2 ? "ae-data-row-odd" : "ae-data-row-even"}`}>
                   {COLS.map((c) => (
                     <td key={c.key} className={`px-2 py-1 ${c.wrap ? "whitespace-normal break-words leading-snug" : "whitespace-nowrap"} ${c.key === "aircraftManufacturer" || c.key === "engineVariant" ? "font-medium" : ""}`}>
                       {r[c.key] === "" ? <span className="text-muted-foreground">{"\u2014"}</span> : String(r[c.key])}

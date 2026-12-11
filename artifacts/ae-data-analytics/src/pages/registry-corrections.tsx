@@ -167,7 +167,7 @@ function CaseCard({ item, note, onNoteChange, busy, anyBusy, onApprove, onReject
               <tr><th className="px-2 py-1.5 font-medium">Field</th><th className="px-2 py-1.5 font-medium">Current value</th><th className="px-2 py-1.5 font-medium">Suggested value</th></tr>
             </thead>
             <tbody>
-              {changes.map(([field, value]) => <tr key={field} className="border-t border-border">
+              {changes.map(([field, value], index) => <tr key={field} className={`ae-data-row ${index % 2 ? "ae-data-row-odd" : "ae-data-row-even"}`}>
                 <th className="px-2 py-1.5 font-medium">{FIELD_LABELS[field] ?? field}</th>
                 <td className="px-2 py-1.5 text-muted-foreground">{display(item.originalValues[field])}</td>
                 <td className="px-2 py-1.5 font-semibold text-primary">{display(value)}</td>

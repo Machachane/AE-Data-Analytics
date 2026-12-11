@@ -205,11 +205,11 @@ function Section({ title, rows }: { title: string; rows: AirlineFinancialRecord[
       ) : (
         <table className="w-full text-[11.5px]">
           <tbody>
-            {rows.map((r) => {
+            {rows.map((r, index) => {
               const head = r.category !== cat; cat = r.category;
               return [
-                head && <tr key={`c${r.id}`} className="bg-foreground/[0.06] font-semibold"><td colSpan={2} className="px-1.5 py-0.5">{r.category}</td></tr>,
-                <tr key={r.id} className="border-b border-border/60">
+                head && <tr key={`c${r.id}`} className="ae-data-row ae-data-row-odd font-semibold"><td colSpan={2} className="px-1.5 py-0.5">{r.category}</td></tr>,
+                <tr key={r.id} className={`ae-data-row ${index % 2 ? "ae-data-row-odd" : "ae-data-row-even"}`}>
                   <td className="px-1.5 py-0.5 pl-3">{r.metric}</td>
                   <td className={`px-1.5 py-0.5 text-right tnum ${r.amount != null && r.amount < 0 ? "text-[hsl(var(--chart-4))]" : ""}`} title={rawAmt(r.amount) || "Blank in source"}>{fmtAmt(r.amount)}</td>
                 </tr>,

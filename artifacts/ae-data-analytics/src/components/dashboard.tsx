@@ -365,8 +365,8 @@ function DeliveryTable({ cfg, rows, loading }: { cfg: DashboardConfig; rows: Del
           <div className="text-[11.5px]">
             {loading ? <Skeleton className="m-2 h-40" /> : view.length === 0 ? <p className="p-8 text-center">No rows match "{search}"</p> : <>
               <div aria-hidden="true" style={{ height: start * rowHeight }} />
-              {visibleRows.map(r => (
-                <article key={r.id} data-testid={`row-${cfg.event.toLowerCase()}-${r.id}`} style={{ height: rowHeight }} className="grid grid-cols-2 content-start gap-x-3 gap-y-1 border-b border-border p-2">
+              {visibleRows.map((r, index) => (
+                <article key={r.id} data-testid={`row-${cfg.event.toLowerCase()}-${r.id}`} style={{ height: rowHeight }} className={`ae-data-row grid grid-cols-2 content-start gap-x-3 gap-y-1 p-2 ${((start + index) % 2) ? "ae-data-row-odd" : "ae-data-row-even"}`}>
                   {COLS.map(c => (
                     <div key={c.k} className={`min-w-0 ${c.k === "customer" ? "col-span-2" : ""}`}>
                       <div className="text-[9px] text-muted-foreground">{c.l}</div>
@@ -402,7 +402,7 @@ function DeliveryTable({ cfg, rows, loading }: { cfg: DashboardConfig; rows: Del
             ) : <>
               {start > 0 && <tr aria-hidden="true"><td colSpan={7} style={{ height: start * rowHeight, padding: 0, border: 0 }} /></tr>}
               {visibleRows.map((r, index) => (
-              <tr key={r.id} aria-rowindex={start + index + 2} data-testid={`row-${cfg.event.toLowerCase()}-${r.id}`} style={{ height: rowHeight }} className="border-b border-border/40 transition-colors hover:bg-primary/10 [&>td]:overflow-hidden [&>td]:text-ellipsis [&>td]:whitespace-nowrap">
+              <tr key={r.id} aria-rowindex={start + index + 2} data-testid={`row-${cfg.event.toLowerCase()}-${r.id}`} style={{ height: rowHeight }} className={`ae-data-row [&>td]:overflow-hidden [&>td]:text-ellipsis [&>td]:whitespace-nowrap ${((start + index) % 2) ? "ae-data-row-odd" : "ae-data-row-even"}`}>
                 {COLS.map((c) => <td key={c.k} title={String(c.render(r))} className={`px-2 py-[3px] ${c.cls}`}>
                   {c.k === "customer" ? <button data-testid={`button-record-details-${r.id}`} onClick={() => setDetail(r)} aria-label={`View all fields for ${r.customer}`} className="block w-full truncate text-left font-semibold hover:text-primary">{c.render(r)}</button> : c.render(r)}
                 </td>)}

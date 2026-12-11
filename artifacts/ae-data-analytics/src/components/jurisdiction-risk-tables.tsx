@@ -74,12 +74,12 @@ export function CountryTable({ id, title, cols, widths, rows, selected, onToggle
           {loading ? Array.from({ length: 10 }).map((_, i) => <Skeleton key={i} className="mx-2 my-1 h-3.5" />) :
             view.length === 0 ? (
               <div className="py-8 text-center text-[12px]">No countries contain "{q}"<br /><button onClick={() => setQ("")} className="mt-2 rounded-[3px] bg-primary px-2 py-0.5 text-primary-foreground">Clear search</button></div>
-            ) : view.map((r) => {
+            ) : view.map((r, rowIndex) => {
               const on = selected.includes(r.country);
               return (
                 <div role="row" key={r.id} tabIndex={0} aria-selected={on} data-testid={`row-${id}-${r.alpha3}`} onClick={() => onToggle(r.country)} onKeyDown={key(r.country)}
                   title={on ? "Click to remove country filter" : "Click to filter to this country"}
-                  className={`grid cursor-pointer items-center outline-none hover:bg-primary/10 focus-visible:bg-primary/15 ${on ? "bg-primary/20 font-semibold" : anySel ? "opacity-55" : ""}`} style={{ gridTemplateColumns: widths }}>
+                  className={`ae-data-row grid cursor-pointer items-center outline-none focus-visible:outline focus-visible:outline-1 focus-visible:outline-primary ${on ? "ae-data-row-selected font-semibold" : `${rowIndex % 2 ? "ae-data-row-odd" : "ae-data-row-even"} ${anySel ? "opacity-55" : ""}`}`} style={{ gridTemplateColumns: widths }}>
                   {cols.map((c) => <div role="cell" key={c.key} className={`min-w-0 px-1.5 py-[2px] ${fluid ? "[overflow-wrap:anywhere]" : "truncate"}`}>{c.render(r)}</div>)}
                 </div>
               );

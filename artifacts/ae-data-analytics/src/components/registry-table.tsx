@@ -252,7 +252,7 @@ export function RegistryTable({ filters, enabled, interval, variant = "table" }:
               ) : items.map((i) => {
                 const r = rowAt(i);
                   return (
-                  <div key={i} role="row" data-testid={`row-record-${i}`} className={`absolute inset-x-0 grid items-center text-[11.5px] transition-colors hover:bg-primary/12 ${i % 2 ? "bg-foreground/[0.045]" : ""}`}
+                  <div key={i} role="row" data-testid={`row-record-${i}`} className={`ae-data-row absolute inset-x-0 grid items-center text-[11.5px] ${i % 2 ? "ae-data-row-odd" : "ae-data-row-even"}`}
                     style={{ gridTemplateColumns: GRID, height: ROW, top: scrollTop + i * ROW - realTop }}>
                     {r ? <>
                       {COLS_V.map((c) => {

@@ -70,10 +70,10 @@ export function MarketTable({ rows, loading }: { rows: MarketRateRecord[]; loadi
           <tbody>
             {loading ? Array.from({ length: 12 }).map((_, i) => <tr key={i}><td colSpan={13} className="px-2 py-1"><Skeleton className="h-4" /></td></tr>)
               : view.length === 0 ? <tr><td colSpan={13} className="px-2 py-8 text-center text-muted-foreground">No rows match "{search}"</td></tr>
-              : view.map((r) => {
+              : view.map((r, rowIndex) => {
                 const rev = isReversed(r);
                 return (
-                  <tr key={r.id} data-testid={`row-market-${r.id}`} className={`h-[26px] border-b border-border/40 hover:bg-primary/10 [&>td]:truncate ${rev ? "bg-amber-500/10" : ""}`}>
+                  <tr key={r.id} data-testid={`row-market-${r.id}`} className={`ae-data-row h-[26px] [&>td]:truncate ${rev ? "ae-data-row-warning" : rowIndex % 2 ? "ae-data-row-odd" : "ae-data-row-even"}`}>
                     <td className="px-2 text-right tnum">{r.vintage}</td>
                     <td className="px-2">{r.manufacturer}</td>
                     <td className="px-2 font-medium">{r.aircraftType}</td>

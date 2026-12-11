@@ -459,8 +459,8 @@ function AnalysisTable({ rows }: { rows: UtilisationAnalysis[] }) {
               </tr>
             </thead>
             <tbody>
-              {view.length === 0 ? <tr><td colSpan={8} className="px-2 py-8 text-center text-muted-foreground">No models match</td></tr> : view.map((r) => (
-                <tr key={r.model} data-testid={`${idPrefix}row-analysis-${r.model}`} className="break-words border-b border-border/40 hover:bg-primary/10">
+              {view.length === 0 ? <tr><td colSpan={8} className="px-2 py-8 text-center text-muted-foreground">No models match</td></tr> : view.map((r, index) => (
+                <tr key={r.model} data-testid={`${idPrefix}row-analysis-${r.model}`} className={`ae-data-row break-words ${index % 2 ? "ae-data-row-odd" : "ae-data-row-even"}`}>
                   <td className="px-2 py-1 font-medium" title={r.model}>{r.model === "" ? <span className="italic text-muted-foreground">(Blank)</span> : <>{modelLabel(r.model)}{modelLabel(r.model) !== r.model && <span className="ml-1 font-mono text-[10px] text-muted-foreground">{r.model}</span>}</>}</td>
                   <td className="px-2 py-1 text-right tnum">{nf(r.aircraft)}</td>
                   <td className={`px-2 py-1 text-right tnum ${r.totalHours < 0 ? "text-destructive" : ""}`}>{f2(r.totalHours)}</td>

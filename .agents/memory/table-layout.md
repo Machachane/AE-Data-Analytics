@@ -38,3 +38,9 @@ In the financial statement generator, keep airline search inside the airline dro
 **Why:** The user clarified the desired alignment with an example of the existing searchable dropdown.
 
 **How to apply:** Keep the closed airline selector aligned with the year, period, scope and fiscal year-end selectors; show search only when the dropdown opens.
+
+Use alternating dark navy row bands throughout dashboard tables.
+
+**Why:** The user asked to apply the attached striped-table design across all tables, including Market Value / Lease Rates.
+
+**How to apply:** Keep table rows visually separated with alternating dark tones while preserving compact density, sorting, selection highlights and warning states.

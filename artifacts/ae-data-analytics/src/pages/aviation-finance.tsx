@@ -245,7 +245,7 @@ function RankTable({ id, title, color, rows, measure, note }: { id: string; titl
             ) : rows.map((r, i) => {
               const v = val(r, measure);
               return (
-                <tr key={`${r.name}-${i}`} data-testid={`row-${id}-${i}`} title={`${r.name}: USD ${full(v)}M, ${r.deals} deals`} className="transition-colors hover:bg-primary/10">
+                  <tr key={`${r.name}-${i}`} data-testid={`row-${id}-${i}`} title={`${r.name}: USD ${full(v)}M, ${r.deals} deals`} className={`ae-data-row ${i % 2 ? "ae-data-row-odd" : "ae-data-row-even"}`}>
                   <td className="truncate px-2 py-[2.5px] font-medium">{r.name}</td>
                   <td className="px-1 py-[2.5px]">
                     <span className="relative block h-[13px]">
@@ -282,7 +282,7 @@ function MiniRank({ id, title, color, rows, measure }: { id: string; title: stri
         ) : rows.map((r, i) => {
           const v = val(r, measure);
           return (
-            <div key={`${r.name}-${i}`} data-testid={`row-${id}-${i}`} title={`${r.name}: USD ${full(v)}M, ${r.deals} deals`} className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] items-center gap-1 px-2 py-[2.5px] text-[11px] hover:bg-primary/10">
+            <div key={`${r.name}-${i}`} data-testid={`row-${id}-${i}`} title={`${r.name}: USD ${full(v)}M, ${r.deals} deals`} className={`ae-data-row grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] items-center gap-1 px-2 py-[2.5px] text-[11px] ${i % 2 ? "ae-data-row-odd" : "ae-data-row-even"}`}>
               <span className="truncate font-medium">{r.name}</span>
               <span className="relative h-[13px]">
                 <span className="absolute inset-y-0 left-0 rounded-[1px]" style={{ background: color, width: `${Math.max(2, (v / max) * 80)}%` }} />
@@ -308,8 +308,8 @@ function AnalysisTable({ a }: { a: FinanceAnalysis }) {
       <table className="w-full text-[11px]">
         <thead><tr className="border-b border-foreground/30 font-semibold"><th className="px-2 py-1 text-left">Category</th>{a.columns.map((c) => <th key={c} className="px-2 py-1 text-right">{c}</th>)}</tr></thead>
         <tbody>
-          {a.rows.map((r) => (
-            <tr key={r.label} className={`hover:bg-primary/10 ${r.unit === "usd-bn" ? "border-t border-foreground/20 font-semibold" : ""}`}>
+          {a.rows.map((r, i) => (
+            <tr key={r.label} className={`ae-data-row ${i % 2 ? "ae-data-row-odd" : "ae-data-row-even"} ${r.unit === "usd-bn" ? "border-t border-foreground/20 font-semibold" : ""}`}>
               <td className="px-2 py-[2.5px] font-medium">{r.label}</td>
               {r.values.map((v, i) => <td key={i} title={r.unit === "percent" ? `${full(v * 100)}%` : `USD ${full(v)}Bn`} className="px-2 py-[2.5px] text-right tnum">{fmt(v, r.unit)}</td>)}
             </tr>

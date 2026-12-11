@@ -23,6 +23,40 @@
   --destructive-foreground: 0 0% 100%;
 }
 
+.ae-data-row {
+  transition: background-color 120ms ease;
+}
+.ae-data-row-even {
+  background-color: #142b3d;
+}
+.ae-data-row-odd {
+  background-color: #203648;
+}
+.ae-data-row:hover {
+  background-color: hsl(var(--primary) / 0.13);
+}
+.ae-data-row:focus-visible:not(.ae-data-row-selected) {
+  background-color: hsl(var(--primary) / 0.15);
+}
+.ae-data-row.ae-data-row-selected {
+  background-color: hsl(var(--primary) / 0.22);
+}
+.ae-data-row.ae-data-row-warning {
+  background-color: hsl(38 92% 50% / 0.12);
+}
+.ae-table-component-row:nth-child(odd) {
+  background-color: #142b3d;
+}
+.ae-table-component-row:nth-child(even) {
+  background-color: #203648;
+}
+.ae-table-component-row:hover {
+  background-color: hsl(var(--primary) / 0.13);
+}
+.ae-table-component-row[data-state="selected"] {
+  background-color: hsl(var(--muted));
+}
+
 @theme inline {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));

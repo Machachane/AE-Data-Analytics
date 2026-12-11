@@ -192,7 +192,7 @@ export function SummaryTable({ filters, enabled, interval }: { filters: GetSumma
               ) : items.map((i) => {
                 const r = rowAt(i);
                 return (
-                  <div key={i} role="row" data-testid={`row-record-${i}`} className={`absolute inset-x-0 grid items-center text-[11.5px] transition-colors hover:bg-primary/12 ${i % 2 ? "bg-foreground/[0.045]" : ""}`}
+                  <div key={i} role="row" data-testid={`row-record-${i}`} className={`ae-data-row absolute inset-x-0 grid items-center text-[11.5px] ${i % 2 ? "ae-data-row-odd" : "ae-data-row-even"}`}
                     style={{ gridTemplateColumns: grid, gridTemplateRows: compact ? "repeat(3,64px)" : undefined, height: ROW, top: scrollTop + i * ROW - realTop }}>
                     {r ? GROUPS.map((g, gi) => (
                       <div key={g.label} role="cell" className={`flex h-full min-w-0 flex-col justify-center overflow-hidden px-2 leading-[14px] ${g.num ? "items-end text-right tnum" : ""}`}>
