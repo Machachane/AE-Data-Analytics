@@ -91,14 +91,14 @@ export default function RegistryPage() {
     ["Total Models", data ? nf(data.models) : "", data ? String(data.models) : "", "kpi-models"],
     ["Total Manufacturers", data ? nf(data.manufacturers) : "", data ? String(data.manufacturers) : "", "kpi-manufacturers"],
     ["Total Owners", data ? nf(data.owners) : "", data ? String(data.owners) : "", "kpi-owners"],
-    ["Total Flight Hours (LTM)", data ? compact(data.totalHoursLtm) : "", data ? `${data.totalHoursLtm.toLocaleString("en-US", { maximumFractionDigits: 6 })} (sum of all matching monthly source rows)` : "", "kpi-hours"],
+    ["Total Flight Hours (LTM)", data ? compact(data.totalHoursLtm) : "", data ? `${data.totalHoursLtm.toLocaleString("en-US", { maximumFractionDigits: 6 })} (latest month snapshot${options?.to ? `: ${monthYear(options.to)}` : ""})` : "", "kpi-hours"],
     ["Total Flight Cycles (LTM)", data ? compact(data.totalCyclesLtm) : "", data ? `${data.totalCyclesLtm.toLocaleString("en-US", { maximumFractionDigits: 6 })} (sum of all matching monthly source rows)` : "", "kpi-cycles"],
     ["Avg FH/FC Ratio (LTT)", data ? (data.avgRatio == null ? "" : data.avgRatio.toFixed(2)) : "", data?.avgRatio != null ? String(data.avgRatio) : "No ratio in view", "kpi-ratio"],
   ];
   const GKPIS: [string, string, string, string][] = [
     KPIS[0], KPIS[1], KPIS[2], KPIS[3], KPIS[4],
     ["Avg Flight Cycles (LTM)", data ? (data.avgCyclesLtm == null ? "" : k2(data.avgCyclesLtm)) : "", data ? (data.avgCyclesLtm == null ? "No LTM cycles in view" : `${data.avgCyclesLtm.toLocaleString("en-US", { maximumFractionDigits: 5 })} mean FLIGHT_CYCLES LTM per monthly source observation`) : "", "kpi-avg-cycles"],
-    ["Avg Flight Hours (LTM)", data ? compact(data.totalHoursLtm) : "", data ? `${data.totalHoursLtm.toLocaleString("en-US", { maximumFractionDigits: 2 })}. Label kept from the original report; this value is the SUM of LTM flight hours across matching monthly observations, not a true average.` : "", "kpi-avg-hours"],
+    ["Avg Flight Hours (LTM)", data ? compact(data.totalHoursLtm) : "", data ? `${data.totalHoursLtm.toLocaleString("en-US", { maximumFractionDigits: 2 })}. Label kept from the original report; this value uses the latest month's Total Flight Hours (LTM) snapshot${options?.to ? ` (${monthYear(options.to)})` : ""}, not a true average.` : "", "kpi-avg-hours"],
   ];
   const error = oq.isError || q.isError;
 

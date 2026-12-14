@@ -107,12 +107,12 @@ export async function registryOptions(): Promise<RegistryOptions> {
       "Imported AIRCRAFT_REGISTRY_FLEET_DATA_FINAL snapshot, December 2025–October 2026; not a live registry. All source months contribute to the reference headline measures.",
       "Total aircraft means distinct manufacturer serial number (MSN), including one blank category, not UNIQUE_ID or table row count. Airline, model and manufacturer counts also include the source blank category.",
       "Model filters use AIRCRAFT_MODEL (ICAO codes); Aircraft Type uses the more detailed AIRCRAFT_VARIANT. They are separate source fields.",
-      "To reproduce the reference, LTM hours and cycles sum their source fields over all matching aircraft-month observations. Overlapping monthly LTM windows are not deduplicated: these totals are report aggregates, not one year's activity for a unique current fleet. Avg FH/FC Ratio (LTT) averages nonblank HRS_PER_CYCLE values, rather than dividing the totals.",
+      "Total Flight Hours (LTM) sums FLIGHT_HOURS (LTM) across matching rows from the latest available source month snapshot only. Total Flight Cycles (LTM) continues to sum across all matching aircraft-month observations to match the reference. Avg FH/FC Ratio (LTT) averages nonblank HRS_PER_CYCLE values, rather than dividing the totals.",
       "The table collapses repeated monthly observations with identical displayed aircraft attributes and shows their latest observed update. Different registrations, operators, owners or engine details remain separate historical entries. Source filters are applied before selecting the latest matching observation. Registry entries therefore differ from the distinct-MSN headline count.",
       "Owner identity follows the reference's case-insensitive matching with trailing ASCII spaces ignored, while leading and non-ASCII whitespace remains significant. Further whitespace normalization would merge additional source owner identities and change the reference total.",
       "Operator/model, owner and model rankings count distinct source MSNs over the selected history, including blank MSN. Aircraft can appear in several historical categories, so ranking values are not additive. Blank category names are omitted; up to 250 ranked entries are shown.",
       "The manufacturer donut and Total Models by Manufacturer comparison count matching monthly source observations, reproducing the reference chart scale (for example 168,701 Boeing observations). These are not distinct-aircraft or distinct-model counts. Donut percentages use the full filtered manufacturer-observation total; comparison percentages are relative to the largest manufacturer.",
-      "The Graphs header's Avg Flight Cycles (LTM) is the mean of nonblank FLIGHT_CYCLES (LTM), including reported zeroes. Its reference-labelled Avg Flight Hours (LTM) card retains the report's total-hours value, not a true average; the tooltip discloses this.",
+      "The Graphs header's Avg Flight Cycles (LTM) is the mean of nonblank FLIGHT_CYCLES (LTM), including reported zeroes. Its reference-labelled Avg Flight Hours (LTM) card retains the Total Flight Hours (LTM) latest-month snapshot value, not a true average; the tooltip discloses this.",
       "Blank engine and owner values stay blank. Numeric zeroes, source precision, and historical attribute changes are preserved in exports.",
     ],
   };
@@ -132,12 +132,22 @@ async function filtered(q: Filters) {
   const manufacturerCounts = new Map<number, number>();
   const operatorModels = new Map<string, { operator: number; model: number; msns: Set<number> }>();
   const latest = new Map<number, number>();
+  let latestMonthId = -1;
+  let latestMonth = "";
+  for (let id = 0; id < s.dimensions[11].length; id++) {
+    const month = s.dimensions[11][id];
+    if (month && month > latestMonth) {
+      latestMonth = month;
+      latestMonthId = id;
+    }
+  }
   let totalHoursLtm = 0, totalCyclesLtm = 0, cycleCount = 0, ratio = 0, ratioCount = 0, sourceRows = 0;
   s.rows.forEach((r, i) => {
     if (!matches(r)) return;
     sourceRows++;
     distinctCols.forEach((col, d) => ids[d].add(r[col] as number));
-    totalHoursLtm += r[14] ?? 0; totalCyclesLtm += r[15] ?? 0;
+    if (r[11] === latestMonthId) totalHoursLtm += r[14] ?? 0;
+    totalCyclesLtm += r[15] ?? 0;
     if (r[15] !== null) cycleCount++;
     manufacturerCounts.set(r[0] as number, (manufacturerCounts.get(r[0] as number) ?? 0) + 1);
     const pairKey = `${r[5]}/${r[1]}`;
