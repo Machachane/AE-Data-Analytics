@@ -6,6 +6,9 @@ import {
   type AirlineFinancialOptions, type AirlineFinancialDashboard, type AirlineFinancialAnalytics, type AirlineFinancialRatioStatement, type AirlineFinancialRatios, type AirlineFinancialRecord,
   type AirlineFinancialRecords, type AirlineFinancialStatement, type AirlineStatementChoice,
 } from "@workspace/api-zod";
+import { asc, eq } from "drizzle-orm";
+import { airlineFinancialMetricsTable, db } from "@workspace/db";
+import { activeAnalyticsRelease, dimensionId, dimensionIndexMaps, metadataDimensions, releaseMetadata } from "./analytics-data";
 import { calculateFinancialRatios, type SourceFinancialStatement } from "./airline-financial-ratios";
 import { buildFinancialAnalytics, matchesFinancialAnalyticsSelection } from "./airline-financial-analytics";
 import { ObjectStorageService } from "./objectStorage";
@@ -19,6 +22,7 @@ const ci = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 const compare = (a: string, b: string) => collator.compare(a, b);
 let loading: Promise<State> | undefined;
+let activeLoading: { id: number; promise: Promise<State> } | undefined;
 export class FinancialQueryError extends Error {}
 const text = (s: Snapshot, r: Row, col: number) => s.dimensions[col][r[col] as number];
 const balanceOrder = [
@@ -36,6 +40,37 @@ const profitOrder = [
   "Discontinued Operations & Extraordinary Items", "Profit / Loss Before Tax", "Tax", "Profit / Loss After Tax",
 ];
 async function state(): Promise<State> {
+  const release = await activeAnalyticsRelease("airline-financials");
+  if (release) {
+    if (activeLoading?.id !== release.id) {
+      filteredCache.clear();
+      windows.clear();
+      activeLoading = { id: release.id, promise: (async () => {
+        const metadata = releaseMetadata<{ version: number; dimensions: string[][]; notes?: string[] }>(release);
+        const dimensions = metadataDimensions(metadata, 14);
+        const indexes = dimensionIndexMaps(dimensions);
+        const sourceRows = await db.select().from(airlineFinancialMetricsTable)
+          .where(eq(airlineFinancialMetricsTable.importId, release.id))
+          .orderBy(asc(airlineFinancialMetricsTable.sourceOrdinal));
+        const s: Snapshot = {
+          version: metadata.version, source: release.sourceName, sheet: release.sourceSheet ?? "",
+          dimensions, notes: metadata.notes ?? [],
+          rows: sourceRows.map((row) => [
+            dimensionId(indexes, 0, row.metric), dimensionId(indexes, 1, row.category),
+            dimensionId(indexes, 2, row.airline), dimensionId(indexes, 3, row.financialYear),
+            dimensionId(indexes, 4, row.reportingPeriod), dimensionId(indexes, 5, row.fiscalYearEnd),
+            dimensionId(indexes, 6, row.currency), dimensionId(indexes, 7, row.status),
+            dimensionId(indexes, 8, row.reportingScope), dimensionId(indexes, 9, row.ifrsAdoption),
+            dimensionId(indexes, 10, row.inAdministration), dimensionId(indexes, 11, row.sourceDate ?? ""),
+            dimensionId(indexes, 12, row.metricId), dimensionId(indexes, 13, row.categoryId),
+            row.amount, row.sourceExcelRow,
+          ]),
+        };
+        return buildState(s);
+      })() };
+    }
+    return activeLoading.promise;
+  }
   if (!loading) loading = (async () => {
     const file = await new ObjectStorageService().getObjectEntityFile("/objects/analytics/airline-financials.json.gz");
     const [bytes] = await file.download();
@@ -49,36 +84,40 @@ async function state(): Promise<State> {
             : typeof v !== "number" || !Number.isInteger(v) || v < 2))) {
       throw new Error("Invalid airline financial snapshot");
     }
-    const choices: AirlineStatementChoice[] = [], groups: number[][] = [], lookup = new Map<string, number>();
-    const category = new Map<number, string>();
-    for (let i = 0; i < s.rows.length; i++) {
-      const r = s.rows[i];
-      const key = [r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10]].join("/");
-      let id = lookup.get(key);
-      if (id === undefined) {
-        id = choices.length; lookup.set(key, id); groups.push([]);
-        choices.push({ id, airline: text(s, r, 2), financialYear: text(s, r, 3), period: text(s, r, 4),
-          fiscalYearEnd: text(s, r, 5), currency: text(s, r, 6), status: text(s, r, 7), scope: text(s, r, 8),
-          ifrs: text(s, r, 9), inAdministration: text(s, r, 10), rows: 0 });
-      }
-      groups[id].push(i); choices[id].rows++;
-      const mid = r[0] as number, cat = text(s, r, 1);
-      if (category.has(mid) && category.get(mid) !== cat) throw new Error("Metric belongs to multiple financial categories");
-      category.set(mid, cat);
-    }
-    const sorted = (col: number) => [...s.dimensions[col]].filter(Boolean).sort(compare);
-    const options: AirlineFinancialOptions = {
-      source: s.source, sheet: s.sheet, sourceRows: s.rows.length, sourceDate: sorted(11).join(", "), defaultPeriod: "Yr",
-      airlines: sorted(2), financialYears: sorted(3), periods: sorted(4),
-      metrics: s.dimensions[0].map((name, id) => ({ id, name, category: category.get(id) ?? "" }))
-        .sort((a, b) => compare(a.category, b.category) || compare(a.name, b.name)),
-      statements: [...choices].sort((a, b) => compare(a.airline, b.airline) || compare(b.financialYear, a.financialYear) ||
-        compare(a.period, b.period) || compare(a.scope, b.scope) || compare(a.fiscalYearEnd, b.fiscalYearEnd)),
-      notes: s.notes,
-    };
-    return { s, choices, groups, options };
+    return buildState(s);
   })().catch(e => { loading = undefined; throw e; });
   return loading;
+}
+
+function buildState(s: Snapshot): State {
+  const choices: AirlineStatementChoice[] = [], groups: number[][] = [], lookup = new Map<string, number>();
+  const category = new Map<number, string>();
+  for (let i = 0; i < s.rows.length; i++) {
+    const r = s.rows[i];
+    const key = [r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10]].join("/");
+    let id = lookup.get(key);
+    if (id === undefined) {
+      id = choices.length; lookup.set(key, id); groups.push([]);
+      choices.push({ id, airline: text(s, r, 2), financialYear: text(s, r, 3), period: text(s, r, 4),
+        fiscalYearEnd: text(s, r, 5), currency: text(s, r, 6), status: text(s, r, 7), scope: text(s, r, 8),
+        ifrs: text(s, r, 9), inAdministration: text(s, r, 10), rows: 0 });
+    }
+    groups[id].push(i); choices[id].rows++;
+    const mid = r[0] as number, cat = text(s, r, 1);
+    if (category.has(mid) && category.get(mid) !== cat) throw new Error("Metric belongs to multiple financial categories");
+    category.set(mid, cat);
+  }
+  const sorted = (col: number) => [...s.dimensions[col]].filter(Boolean).sort(compare);
+  const options: AirlineFinancialOptions = {
+    source: s.source, sheet: s.sheet, sourceRows: s.rows.length, sourceDate: sorted(11).join(", "), defaultPeriod: "Yr",
+    airlines: sorted(2), financialYears: sorted(3), periods: sorted(4),
+    metrics: s.dimensions[0].map((name, id) => ({ id, name, category: category.get(id) ?? "" }))
+      .sort((a, b) => compare(a.category, b.category) || compare(a.name, b.name)),
+    statements: [...choices].sort((a, b) => compare(a.airline, b.airline) || compare(b.financialYear, a.financialYear) ||
+      compare(a.period, b.period) || compare(a.scope, b.scope) || compare(a.fiscalYearEnd, b.fiscalYearEnd)),
+    notes: s.notes,
+  };
+  return { s, choices, groups, options };
 }
 export async function financialOptions(): Promise<AirlineFinancialOptions> { return (await state()).options; }
 export async function financialSnapshotForSummary() { return (await state()).s; }

@@ -1,6 +1,9 @@
 import { gunzip } from "node:zlib";
 import { promisify } from "node:util";
+import { asc, eq } from "drizzle-orm";
+import { db, emissionsObservationsTable } from "@workspace/db";
 import { GetEmissionsRecordsQueryParams, type EmissionsDashboard, type EmissionsOptions, type EmissionsRecord } from "@workspace/api-zod";
+import { activeAnalyticsRelease, dimensionId, dimensionIndexMaps, metadataDimensions, releaseMetadata } from "./analytics-data";
 import { ObjectStorageService } from "./objectStorage";
 
 const unzip = promisify(gunzip);
@@ -13,7 +16,38 @@ const fields = { date: 0, msn: 1, icao: 2, engine: 3, operatorGroup: 4, airline:
 const filterFields = ["date", "msn", "icao", "engine", "airline"] as const;
 const normalize = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
 let loading: Promise<Snapshot> | undefined;
+let activeLoading: { id: number; promise: Promise<Snapshot> } | undefined;
+let activeReleaseId: number | null = null;
 async function snapshot(): Promise<Snapshot> {
+  const release = await activeAnalyticsRelease("emissions");
+  if (release) {
+    if (activeLoading?.id !== release.id) {
+      if (activeReleaseId !== release.id) {
+        options = undefined;
+        summaries.clear();
+        windows.clear();
+      }
+      activeReleaseId = release.id;
+      activeLoading = { id: release.id, promise: (async () => {
+        const metadata = releaseMetadata<{ version: number; dimensions: string[][] }>(release);
+        const dimensions = metadataDimensions(metadata, 6);
+        const indexes = dimensionIndexMaps(dimensions);
+        const rows = await db.select().from(emissionsObservationsTable)
+          .where(eq(emissionsObservationsTable.importId, release.id))
+          .orderBy(asc(emissionsObservationsTable.sourceOrdinal));
+        return {
+          version: metadata.version, source: release.sourceName, sheet: release.sourceSheet ?? "", dimensions,
+          rows: rows.map((row) => [
+            dimensionId(indexes, 0, row.sourceMonth), dimensionId(indexes, 1, row.msn),
+            dimensionId(indexes, 2, row.icao), dimensionId(indexes, 3, row.engine),
+            dimensionId(indexes, 4, row.operatorGroup), dimensionId(indexes, 5, row.airline),
+            row.flightHours, row.flightCycles, row.co2Kg, row.perAsk, row.perRpk, row.perRtk,
+          ]) as Row[],
+        };
+      })() };
+    }
+    return activeLoading.promise;
+  }
   if (!loading) {
     loading = (async () => {
       const file = await new ObjectStorageService().getObjectEntityFile("/objects/analytics/emissions.json.gz");

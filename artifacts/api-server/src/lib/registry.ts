@@ -1,22 +1,62 @@
 import { gunzip } from "node:zlib";
 import { promisify } from "node:util";
+import { createHash } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
-import { db, registryCorrectionCasesTable } from "@workspace/db";
+import { asc } from "drizzle-orm";
+import { db, registryCorrectionCasesTable, registryObservationsTable } from "@workspace/db";
 import { GetRegistryRecordsQueryParams, type RegistryDashboard, type RegistryOptions, type RegistryRecord } from "@workspace/api-zod";
+import { activeAnalyticsRelease, dimensionId, dimensionIndexMaps, metadataDimensions, releaseMetadata } from "./analytics-data";
 import { ObjectStorageService } from "./objectStorage";
 
 type Filters = ReturnType<typeof GetRegistryRecordsQueryParams.parse>;
 // 13 dimension indexes, year / LTM hours / LTM cycles / lifetime ratio / registry
 // entry id, then an operator-ICAO index into dictionary 13.
 type Row = (number | null)[];
-interface Snapshot { version: number; source: string; dimensions: string[][]; rows: Row[] }
+interface Snapshot { version: number; source: string; dimensions: string[][]; rows: Row[]; entryKeys?: Map<number, string> }
 const unzip = promisify(gunzip);
 const columns = { manufacturer: 0, model: 1, aircraftType: 2, registration: 3, msn: 4, operator: 5, operatorIcao: 18, owner: 6, firstFlight: 7, engineManufacturer: 8, engineFamily: 9, engineModel: 10, lastUpdate: 11, year: 13 } as const;
 const filterFields = ["manufacturer", "model", "registration", "msn", "operator", "owner", "aircraftType"] as const;
 const normalize = (field: string, value: string) => field === "owner"
   ? value.replace(/ +$/, "").toLowerCase() : value.trim().replace(/\s+/g, " ").toLowerCase();
 let loading: Promise<Snapshot> | undefined;
+let activeLoading: { id: number; promise: Promise<Snapshot> } | undefined;
+let activeReleaseId: number | null = null;
 async function snapshot(): Promise<Snapshot> {
+  const release = await activeAnalyticsRelease("aircraft-registry");
+  if (release) {
+    if (activeLoading?.id !== release.id) {
+      if (activeReleaseId !== release.id) {
+        options = undefined;
+        cache.clear();
+        windows.clear();
+      }
+      activeReleaseId = release.id;
+      activeLoading = { id: release.id, promise: (async () => {
+        const metadata = releaseMetadata<{ version: number; dimensions: string[][] }>(release);
+        const dimensions = metadataDimensions(metadata, 14);
+        const indexes = dimensionIndexMaps(dimensions);
+        const rows = await db.select().from(registryObservationsTable)
+          .where(eq(registryObservationsTable.importId, release.id))
+          .orderBy(asc(registryObservationsTable.sourceOrdinal));
+        const entryKeys = new Map<number, string>();
+        const encoded = rows.map((row) => {
+          entryKeys.set(row.registryEntryOrdinal, row.registryEntryKey);
+          return [
+            dimensionId(indexes, 0, row.manufacturer), dimensionId(indexes, 1, row.model),
+            dimensionId(indexes, 2, row.aircraftType), dimensionId(indexes, 3, row.registration),
+            dimensionId(indexes, 4, row.msn), dimensionId(indexes, 5, row.operator),
+            dimensionId(indexes, 6, row.owner), dimensionId(indexes, 7, row.firstFlight ?? ""),
+            dimensionId(indexes, 8, row.engineManufacturer), dimensionId(indexes, 9, row.engineFamily),
+            dimensionId(indexes, 10, row.engineModel), dimensionId(indexes, 11, row.lastUpdate),
+            dimensionId(indexes, 12, row.uniqueId), row.manufacturedYear, row.hoursLtm, row.cyclesLtm,
+            row.ratio, row.registryEntryOrdinal, dimensionId(indexes, 13, row.operatorIcao),
+          ];
+        }) as Row[];
+        return { version: metadata.version, source: release.sourceName, dimensions, rows: encoded, entryKeys };
+      })() };
+    }
+    return activeLoading.promise;
+  }
   if (!loading) loading = (async () => {
     const file = await new ObjectStorageService().getObjectEntityFile("/objects/analytics/aircraft-registry.json.gz");
     const [bytes] = await file.download();
@@ -35,6 +75,15 @@ async function snapshot(): Promise<Snapshot> {
 /** Shared read-only source for cross-module summaries; never mutate its rows. */
 export const registrySnapshotForSummary = snapshot;
 const text = (s: Snapshot, r: Row, col: number) => s.dimensions[col][r[col] as number];
+function stableEntryKey(s: Snapshot, r: Row) {
+  const id = r[17] as number;
+  const stored = s.entryKeys?.get(id);
+  if (stored) return stored;
+  return createHash("sha256").update(JSON.stringify([
+    ...r.slice(0, 11).map((value, column) => text(s, r, column)),
+    r[13],
+  ])).digest("hex");
+}
 let options: RegistryOptions | undefined;
 export async function registryOptions(): Promise<RegistryOptions> {
   if (options) return options;
@@ -133,7 +182,7 @@ async function ordered(q: Filters) {
   const { s, indices: all } = await filtered({});
   const corrected = new Map(all.map(i => {
     const row = record(s, i);
-    return [i, Object.assign(row, approved.values.get(row.id))] as const;
+     return [i, Object.assign(row, approved.values.get(stableEntryKey(s, s.rows[i])) ?? approved.values.get(row.id))] as const;
   }));
   const filters = filterFields.filter(field => q[field]).map(field => [field, normalize(field, q[field]!)] as const);
   const matches = (row: RegistryRecord) => filters.every(([field, value]) => normalize(field, String(row[field])) === value);
@@ -160,7 +209,7 @@ export async function registryRecords(q: Filters) {
   const offset = q.offset ?? 0, limit = q.limit ?? 200;
   const rows = indices.slice(offset, offset + limit).map(i => {
     const row = record(s, i);
-    return Object.assign(row, overrides.get(row.id));
+    return Object.assign(row, overrides.get(stableEntryKey(s, s.rows[i])) ?? overrides.get(row.id));
   });
   return { rows, total: indices.length,
     nextOffset: offset + limit < indices.length ? offset + limit : null };
@@ -174,24 +223,38 @@ export async function registryRecordById(id: number): Promise<RegistryRecord | n
   }
   if (latest < 0) return null;
   const row = record(s, latest);
-  return Object.assign(row, (await approvedRegistryOverrides()).values.get(row.id));
+  const overrides = (await approvedRegistryOverrides()).values;
+  return Object.assign(row, overrides.get(stableEntryKey(s, s.rows[latest])) ?? overrides.get(row.id));
+}
+export async function registryRecordIdentity(id: number) {
+  const s = await snapshot();
+  let latest = -1;
+  for (let i = 0; i < s.rows.length; i++) {
+    if (s.rows[i][17] !== id) continue;
+    if (latest < 0 || text(s, s.rows[i], 11) > text(s, s.rows[latest], 11)) latest = i;
+  }
+  if (latest < 0) return null;
+  const release = await activeAnalyticsRelease("aircraft-registry");
+  return { recordKey: stableEntryKey(s, s.rows[latest]), sourceImportId: release?.id ?? null };
 }
 async function approvedRegistryOverrides() {
   const approved = await db.select({
     id: registryCorrectionCasesTable.id,
     recordId: registryCorrectionCasesTable.recordId,
+    recordKey: registryCorrectionCasesTable.recordKey,
     proposedValues: registryCorrectionCasesTable.proposedValues,
     reviewedAt: registryCorrectionCasesTable.reviewedAt,
   }).from(registryCorrectionCasesTable)
     .where(eq(registryCorrectionCasesTable.status, "approved"))
     .orderBy(desc(registryCorrectionCasesTable.reviewedAt), desc(registryCorrectionCasesTable.id));
-  const overrides = new Map<number, Record<string, string | number | null>>();
+  const overrides = new Map<string | number, Record<string, string | number | null>>();
   for (const item of approved) {
-    const current = overrides.get(item.recordId) ?? {};
+    const key = item.recordKey ?? item.recordId;
+    const current = overrides.get(key) ?? {};
     for (const [field, value] of Object.entries(item.proposedValues)) {
       if (!(field in current)) current[field] = value;
     }
-    overrides.set(item.recordId, current);
+    overrides.set(key, current);
   }
   const newest = approved[0];
   const version = newest ? `${newest.id}:${newest.reviewedAt?.getTime() ?? 0}` : "none";

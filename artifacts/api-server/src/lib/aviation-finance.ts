@@ -1,6 +1,9 @@
 import { gunzip } from "node:zlib";
 import { promisify } from "node:util";
 import { GetAviationFinanceResponse, type FinanceDashboard, type FinanceMla, type FinanceRow } from "@workspace/api-zod";
+import { asc, eq } from "drizzle-orm";
+import { aviationFinanceAnalysisValuesTable, aviationFinanceDealsTable, db } from "@workspace/db";
+import { activeAnalyticsRelease, releaseMetadata } from "./analytics-data";
 import { ObjectStorageService } from "./objectStorage";
 
 const unzip = promisify(gunzip);
@@ -9,7 +12,62 @@ const PERIODS = ["Q1", "Q2", "H1", "Q3", "Q4", "H2", "YR"];
 type FinanceSource = Pick<FinanceDashboard, "sources" | "mla" | "borrowers" | "analyses">;
 
 let loading: Promise<FinanceSource> | undefined;
+let activeLoading: { id: number; promise: Promise<FinanceSource> } | undefined;
 async function snapshot(): Promise<FinanceSource> {
+  const release = await activeAnalyticsRelease("aviation-finance");
+  if (release) {
+    if (activeLoading?.id !== release.id) {
+      activeLoading = { id: release.id, promise: (async () => {
+        const metadata = releaseMetadata<{
+          sources: FinanceDashboard["sources"];
+          analysisDefinitions: { title: string; columns: string[] }[];
+        }>(release);
+        const [dealRows, valueRows] = await Promise.all([
+          db.select().from(aviationFinanceDealsTable).where(eq(aviationFinanceDealsTable.importId, release.id))
+            .orderBy(asc(aviationFinanceDealsTable.sourceOrdinal)),
+          db.select().from(aviationFinanceAnalysisValuesTable).where(eq(aviationFinanceAnalysisValuesTable.importId, release.id))
+            .orderBy(asc(aviationFinanceAnalysisValuesTable.sourceOrdinal)),
+        ]);
+        const mla = dealRows.filter((row) => row.sourceKind === "mla").map((row) => ({
+          name: row.name, total: row.total, deals: row.dealCount,
+          capitalMarkets: row.capitalMarkets ?? 0, commercial: row.commercial ?? 0,
+          period: row.reportingPeriod, year: row.year,
+        }));
+        const borrowers = dealRows.filter((row) => row.sourceKind === "borrower").map((row) => ({
+          name: row.name, total: row.total, deals: row.dealCount,
+          period: row.reportingPeriod, year: row.year,
+        }));
+        const analyses = metadata.analysisDefinitions.map((definition) => {
+          const matching = valueRows.filter((row) => row.analysisTitle === definition.title);
+          const rowMap = new Map<number, { label: string; values: number[]; unit: string }>();
+          for (const value of matching) {
+            let row = rowMap.get(value.analysisRowOrder);
+            if (!row) {
+              row = { label: value.rowLabel, values: Array(definition.columns.length).fill(0), unit: value.unit };
+              rowMap.set(value.analysisRowOrder, row);
+            }
+            row.values[value.columnOrder] = value.value;
+          }
+          return {
+            title: definition.title, columns: definition.columns,
+            rows: [...rowMap.entries()].sort((a, b) => a[0] - b[0]).map(([, row]) => row),
+          };
+        });
+        const data: FinanceSource = {
+          sources: GetAviationFinanceResponse.shape.sources.parse(metadata.sources),
+          mla: GetAviationFinanceResponse.shape.mla.parse(mla),
+          borrowers: GetAviationFinanceResponse.shape.borrowers.parse(borrowers),
+          analyses: GetAviationFinanceResponse.shape.analyses.parse(analyses),
+        };
+        if (!data.mla.length || !data.borrowers.length || data.analyses.length !== 3 ||
+            data.analyses.some((analysis) => analysis.rows.some((row) => row.values.length !== analysis.columns.length))) {
+          throw new Error("Incomplete database aviation-finance release");
+        }
+        return data;
+      })() };
+    }
+    return activeLoading.promise;
+  }
   if (!loading) {
     loading = (async () => {
       const file = await new ObjectStorageService().getObjectEntityFile("/objects/analytics/aviation-finance.json.gz");

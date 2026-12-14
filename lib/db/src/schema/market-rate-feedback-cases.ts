@@ -1,6 +1,7 @@
 import { jsonb, pgTable, serial, text, timestamp, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
+import { analyticsDatasetImportsTable } from "./analytics-imports";
 
 export type MarketRateFeedbackValues = {
   leaseRateHigh?: number | null;
@@ -29,6 +30,8 @@ export type MarketRateFeedbackEvidence = {
 export const marketRateFeedbackCasesTable = pgTable("market_rate_feedback_cases", {
   id: serial("id").primaryKey(),
   recordId: integer("record_id").notNull(),
+  recordKey: text("record_key"),
+  sourceImportId: integer("source_import_id").references(() => analyticsDatasetImportsTable.id),
   aircraft: jsonb("aircraft").$type<MarketRateFeedbackAircraft>().notNull(),
   originalValues: jsonb("original_values").$type<MarketRateFeedbackValues>().notNull(),
   proposedValues: jsonb("proposed_values").$type<MarketRateFeedbackValues>().notNull(),

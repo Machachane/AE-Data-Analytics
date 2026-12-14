@@ -1,5 +1,8 @@
 import { gunzip } from "node:zlib";
 import { promisify } from "node:util";
+import { asc, eq } from "drizzle-orm";
+import { db, utilisationObservationsTable } from "@workspace/db";
+import { activeAnalyticsRelease, dimensionId, dimensionIndexMaps, metadataDimensions, releaseMetadata } from "./analytics-data";
 import { ObjectStorageService } from "./objectStorage";
 import type { UtilisationDashboard, UtilisationOptions } from "@workspace/api-zod";
 
@@ -24,7 +27,37 @@ export interface UtilisationFilters {
 }
 
 let loading: Promise<FleetSnapshot> | undefined;
+let activeLoading: { id: number; promise: Promise<FleetSnapshot> } | undefined;
+let activeReleaseId: number | null = null;
 async function snapshot(): Promise<FleetSnapshot> {
+  const release = await activeAnalyticsRelease("aircraft-utilisation");
+  if (release) {
+    if (activeLoading?.id !== release.id) {
+      if (activeReleaseId !== release.id) {
+        options = undefined;
+        cache.clear();
+      }
+      activeReleaseId = release.id;
+      activeLoading = { id: release.id, promise: (async () => {
+        const metadata = releaseMetadata<{ version: number; dimensions: string[][] }>(release);
+        const dimensions = metadataDimensions(metadata, 6);
+        const indexes = dimensionIndexMaps(dimensions);
+        const rows = await db.select().from(utilisationObservationsTable)
+          .where(eq(utilisationObservationsTable.importId, release.id))
+          .orderBy(asc(utilisationObservationsTable.sourceOrdinal));
+        return {
+          version: metadata.version, source: release.sourceName, dimensions,
+          rows: rows.map((row) => [
+            dimensionId(indexes, 0, row.operator), dimensionId(indexes, 1, row.aircraftModel),
+            dimensionId(indexes, 2, row.msn), dimensionId(indexes, 3, row.aircraftManufacturer),
+            dimensionId(indexes, 4, row.engineMasterSeries), dimensionId(indexes, 5, row.sourceMonth),
+            row.monthlyHoursTtl, row.avgFcLtt, row.hoursPerCycle, row.avgFhLtm, row.avgFcLtm,
+          ]) as FleetRow[],
+        };
+      })() };
+    }
+    return activeLoading.promise;
+  }
   if (!loading) {
     loading = (async () => {
       const file = await new ObjectStorageService().getObjectEntityFile("/objects/analytics/fleet-utilisation.json.gz");
