@@ -89,6 +89,11 @@ for (const mod of selectedModules) {
     throw new Error(`Unknown module "${mod}". Allowed: ${ALL_MODULES.join(", ")}`);
   }
 }
+if (selectedModules.includes("aircraft-registry") && !selectedModules.includes("summary-country-map")) {
+  selectedModules.push("summary-country-map");
+} else if (selectedModules.includes("summary-country-map") && !selectedModules.includes("aircraft-registry")) {
+  selectedModules.push("aircraft-registry");
+}
 
 const sourcePaths: Record<SourceKey, string> = {
   master: path.resolve(root, cliFlag("master") ?? "attached_assets/MASTER_DATABASE_1795046063303.xlsx"),
@@ -458,15 +463,26 @@ async function importUtilisation() {
   }
 }
 
-async function importRegistry(): Promise<number> {
+async function importRegistryAndCountryMap(): Promise<void> {
   const source = await readJson(output("generated-artifacts", "aircraft-registry.json.gz"), true);
   const dimensions = source.dimensions as string[][];
   const rows = source.rows as Array<Array<number | null>>;
   if (source.version !== 2 || !Array.isArray(dimensions) || dimensions.length !== 14 || !rows.length) {
     throw new Error("Invalid registry extract");
   }
+  const countrySource = await readJson(output("generated-artifacts", "summary-countries.json.gz"), true);
+  const signature = stableKey([source.dimensions, (source.rows as number[][]).map((row) => row.slice(0, 13))]);
+  const countryIndexes = countrySource.rows as number[];
+  if (
+    countrySource.registryRows !== rows.length ||
+    countrySource.registrySignature !== signature ||
+    countryIndexes.length !== rows.length ||
+    countrySource.labels.length !== countrySource.codes.length
+  ) {
+    throw new Error("Summary country map does not match the imported registry extract");
+  }
   const months = dimensions[11].slice().sort();
-  const importId = await startImport({
+  const regImportId = await startImport({
     module: "aircraft-registry",
     sourceName: source.source ?? "AIRCRAFT_REGISTRY_FLEET_DATA_FINAL.csv",
     archiveKey: "fleet",
@@ -474,6 +490,23 @@ async function importRegistry(): Promise<number> {
     metadata: { version: source.version, source: source.source, dimensions, rowCount: rows.length },
     minSourceDate: months[0] ?? null,
     maxSourceDate: months.at(-1) ?? null,
+  });
+  const mapImportId = await startImport({
+    module: "summary-country-map",
+    sourceName: countrySource.aliasSource ?? "mledoze/countries",
+    sourceSheet: "registry country enrichment",
+    archiveKey: "fleet",
+    expectedRows: countryIndexes.length,
+    metadata: {
+      version: countrySource.version,
+      registryRows: countrySource.registryRows,
+      registrySignature: countrySource.registrySignature,
+      aliasSource: countrySource.aliasSource,
+      labels: countrySource.labels,
+      codes: countrySource.codes,
+      aliases: countrySource.aliases,
+      countries: countrySource.countries,
+    },
   });
   const entryIdToKey = new Map<number, string>();
   try {
@@ -545,93 +578,95 @@ async function importRegistry(): Promise<number> {
            $22::double precision[], $23::text[]
          )`,
         [
-          importId, ordinals, recordKeys, entryKeys, entryOrdinals,
+          regImportId, ordinals, recordKeys, entryKeys, entryOrdinals,
           manufacturers, models, types, registrations, msns, operators, owners,
           firstFlights, engMfrs, engFams, engModels, lastUpdates,
           uniqueIds, mfrYears, hoursLtm, cyclesLtm, ratios, operatorIcaos,
         ],
       );
     });
-    await verifyRowCount("registry_observations", importId, rows.length);
-    await activateImport("aircraft-registry", importId, rows.length, (oldId) =>
-      pool.query("DELETE FROM registry_observations WHERE import_id = $1", [oldId]));
-    const unkeyed = await db.select({ id: registryCorrectionCasesTable.id, recordId: registryCorrectionCasesTable.recordId })
-      .from(registryCorrectionCasesTable).where(isNull(registryCorrectionCasesTable.recordKey));
-    for (const item of unkeyed) {
-      const recordKey = entryIdToKey.get(item.recordId);
-      if (recordKey) {
-        await db.update(registryCorrectionCasesTable)
-          .set({ recordKey, sourceImportId: importId })
-          .where(eq(registryCorrectionCasesTable.id, item.id));
-      }
-    }
-    logger.info({ module: "aircraft-registry", importId, rows: rows.length }, "Published active analytics dataset");
-    return importId;
-  } catch (error) {
-    await pool.query("DELETE FROM registry_observations WHERE import_id = $1", [importId]);
-    await markImportFailed(importId, error);
-    throw error;
-  }
-}
+    await verifyRowCount("registry_observations", regImportId, rows.length);
 
-async function importSummaryCountryMap(registryImportId: number) {
-  const source = await readJson(output("generated-artifacts", "summary-countries.json.gz"), true);
-  const registry = await readJson(output("generated-artifacts", "aircraft-registry.json.gz"), true);
-  const signature = stableKey([registry.dimensions, (registry.rows as number[][]).map((row) => row.slice(0, 13))]);
-  const countryIndexes = source.rows as number[];
-  if (
-    source.registryRows !== registry.rows.length ||
-    source.registrySignature !== signature ||
-    countryIndexes.length !== registry.rows.length ||
-    source.labels.length !== source.codes.length
-  ) {
-    throw new Error("Summary country map does not match the imported registry extract");
-  }
-  const importId = await startImport({
-    module: "summary-country-map",
-    sourceName: source.aliasSource ?? "mledoze/countries",
-    sourceSheet: "registry country enrichment",
-    archiveKey: "fleet",
-    expectedRows: countryIndexes.length,
-    metadata: {
-      version: source.version,
-      registryRows: source.registryRows,
-      registrySignature: source.registrySignature,
-      aliasSource: source.aliasSource,
-      labels: source.labels,
-      codes: source.codes,
-      aliases: source.aliases,
-      countries: source.countries,
-    },
-  });
-  try {
     await batchUnnestInsert(countryIndexes.length, 10000, async (start, end) => {
       const ordinals: number[] = [], indexes: number[] = [], labels: string[] = [], codes: string[] = [];
       for (let i = start; i < end; i++) {
         const idx = countryIndexes[i];
-        if (!Number.isInteger(idx) || idx < 0 || idx >= source.labels.length) {
+        if (!Number.isInteger(idx) || idx < 0 || idx >= countrySource.labels.length) {
           throw new Error(`Invalid Summary country index at fleet row ${i}`);
         }
         ordinals.push(i);
         indexes.push(idx);
-        labels.push(source.labels[idx]);
-        codes.push(source.codes[idx]);
+        labels.push(countrySource.labels[idx]);
+        codes.push(countrySource.codes[idx]);
       }
       await pool.query(
         `INSERT INTO summary_country_bindings (
            import_id, registry_import_id, source_ordinal, country_index, country_label, country_code
          )
          SELECT $1, $2, * FROM unnest($3::int[], $4::int[], $5::text[], $6::text[])`,
-        [importId, registryImportId, ordinals, indexes, labels, codes],
+        [mapImportId, regImportId, ordinals, indexes, labels, codes],
       );
     });
-    await verifyRowCount("summary_country_bindings", importId, countryIndexes.length);
-    await activateImport("summary-country-map", importId, countryIndexes.length, (oldId) =>
-      pool.query("DELETE FROM summary_country_bindings WHERE import_id = $1", [oldId]));
-    logger.info({ module: "summary-country-map", importId, rows: countryIndexes.length }, "Published active analytics dataset");
+    await verifyRowCount("summary_country_bindings", mapImportId, countryIndexes.length);
+
+    const [oldReg] = await db.select({ importId: activeAnalyticsDatasetReleasesTable.importId })
+      .from(activeAnalyticsDatasetReleasesTable)
+      .where(eq(activeAnalyticsDatasetReleasesTable.module, "aircraft-registry")).limit(1);
+    const [oldMap] = await db.select({ importId: activeAnalyticsDatasetReleasesTable.importId })
+      .from(activeAnalyticsDatasetReleasesTable)
+      .where(eq(activeAnalyticsDatasetReleasesTable.module, "summary-country-map")).limit(1);
+
+    await db.transaction(async (tx) => {
+      const now = new Date();
+      await tx.update(analyticsDatasetImportsTable)
+        .set({ status: "published", loadedRows: rows.length, completedAt: now })
+        .where(eq(analyticsDatasetImportsTable.id, regImportId));
+      await tx.update(analyticsDatasetImportsTable)
+        .set({ status: "published", loadedRows: countryIndexes.length, completedAt: now })
+        .where(eq(analyticsDatasetImportsTable.id, mapImportId));
+      await tx.insert(activeAnalyticsDatasetReleasesTable)
+        .values({ module: "aircraft-registry", importId: regImportId, activatedAt: now })
+        .onConflictDoUpdate({
+          target: activeAnalyticsDatasetReleasesTable.module,
+          set: { importId: regImportId, activatedAt: now },
+        });
+      await tx.insert(activeAnalyticsDatasetReleasesTable)
+        .values({ module: "summary-country-map", importId: mapImportId, activatedAt: now })
+        .onConflictDoUpdate({
+          target: activeAnalyticsDatasetReleasesTable.module,
+          set: { importId: mapImportId, activatedAt: now },
+        });
+      if (oldReg && oldReg.importId !== regImportId) {
+        await tx.update(analyticsDatasetImportsTable).set({ status: "superseded" })
+          .where(eq(analyticsDatasetImportsTable.id, oldReg.importId));
+      }
+      if (oldMap && oldMap.importId !== mapImportId) {
+        await tx.update(analyticsDatasetImportsTable).set({ status: "superseded" })
+          .where(eq(analyticsDatasetImportsTable.id, oldMap.importId));
+      }
+    });
+    if (oldMap && oldMap.importId !== mapImportId) {
+      await pool.query("DELETE FROM summary_country_bindings WHERE import_id = $1", [oldMap.importId]);
+    }
+    if (oldReg && oldReg.importId !== regImportId) {
+      await pool.query("DELETE FROM registry_observations WHERE import_id = $1", [oldReg.importId]);
+    }
+    const unkeyed = await db.select({ id: registryCorrectionCasesTable.id, recordId: registryCorrectionCasesTable.recordId })
+      .from(registryCorrectionCasesTable).where(isNull(registryCorrectionCasesTable.recordKey));
+    for (const item of unkeyed) {
+      const recordKey = entryIdToKey.get(item.recordId);
+      if (recordKey) {
+        await db.update(registryCorrectionCasesTable)
+          .set({ recordKey, sourceImportId: regImportId })
+          .where(eq(registryCorrectionCasesTable.id, item.id));
+      }
+    }
+    logger.info({ regImportId, mapImportId, rows: rows.length }, "Published active aircraft-registry and summary-country-map atomically");
   } catch (error) {
-    await pool.query("DELETE FROM summary_country_bindings WHERE import_id = $1", [importId]);
-    await markImportFailed(importId, error);
+    await pool.query("DELETE FROM summary_country_bindings WHERE import_id = $1", [mapImportId]);
+    await pool.query("DELETE FROM registry_observations WHERE import_id = $1", [regImportId]);
+    await markImportFailed(regImportId, error);
+    await markImportFailed(mapImportId, error);
     throw error;
   }
 }
@@ -1080,7 +1115,9 @@ async function prepareReimport(targetImportId: number): Promise<string> {
   if (!ALL_MODULES.includes(mod)) {
     throw new Error(`Unsupported module "${record.module}" for re-import`);
   }
-  selectedModules = [mod];
+  selectedModules = mod === "aircraft-registry" || mod === "summary-country-map"
+    ? ["aircraft-registry", "summary-country-map"]
+    : [mod];
   const tempDir = await mkdtemp(path.join(os.tmpdir(), "analytics-reimport-"));
   const keysToRestore: SourceKey[] = mod === "aviation-finance"
     ? ["mla", "borrower", "analyses"]
@@ -1126,23 +1163,14 @@ async function main() {
     }
 
     const set = new Set(selectedModules);
+    if (set.has("aircraft-registry") || set.has("summary-country-map")) {
+      set.add("aircraft-registry");
+      set.add("summary-country-map");
+    }
     if (set.has("deliveries")) await importDeliveriesOrOrders("deliveries");
     if (set.has("orders")) await importDeliveriesOrOrders("orders");
     if (set.has("aircraft-utilisation")) await importUtilisation();
-
-    let registryImportId: number | null = null;
-    if (set.has("aircraft-registry")) {
-      registryImportId = await importRegistry();
-    } else if (set.has("summary-country-map")) {
-      const [activeReg] = await db.select({ importId: activeAnalyticsDatasetReleasesTable.importId })
-        .from(activeAnalyticsDatasetReleasesTable)
-        .where(eq(activeAnalyticsDatasetReleasesTable.module, "aircraft-registry")).limit(1);
-      if (!activeReg) throw new Error("Cannot import summary-country-map before aircraft-registry is published");
-      registryImportId = activeReg.importId;
-    }
-    if (set.has("summary-country-map") && registryImportId !== null) {
-      await importSummaryCountryMap(registryImportId);
-    }
+    if (set.has("aircraft-registry")) await importRegistryAndCountryMap();
     if (set.has("emissions")) await importEmissions();
     if (set.has("airline-financials")) await importAirlineFinancials();
     if (set.has("aviation-finance")) await importAviationFinance();

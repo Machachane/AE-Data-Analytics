@@ -76,8 +76,8 @@ let options: EmissionsOptions | undefined;
 /** Shared read-only source; summary range filtering must not alter this cache. */
 export const emissionsSnapshotForSummary = snapshot;
 export async function emissionsOptions(): Promise<EmissionsOptions> {
-  if (options) return options;
   const s = await snapshot();
+  if (options) return options;
   const sorted = (i: number) => s.dimensions[i].filter(Boolean).slice().sort((a, b) => a.localeCompare(b));
   options = {
     source: s.source, sheet: s.sheet, rowCount: s.rows.length,
@@ -117,10 +117,11 @@ class Weighted {
 }
 const summaries = new Map<string, EmissionsDashboard>();
 export async function emissionsDashboard(q: TableFilters): Promise<EmissionsDashboard> {
+  const s = await snapshot();
   const key = filterKey(q);
   const hit = summaries.get(key);
   if (hit) return hit;
-  const s = await snapshot(), matches = matcher(s, q);
+  const matches = matcher(s, q);
   const dimensions = [1, 3, 5], counts = dimensions.map(() => new Set<number>());
   const groups = dimensions.map(() => new Map<number, Weighted>());
   let recordCount = 0, hours = 0, hourCount = 0, cycles = 0, cycleCount = 0;
@@ -157,9 +158,9 @@ function value(s: Snapshot, index: number, field: keyof typeof fields): string |
 }
 const windows = new Map<string, number[]>();
 async function orderedIndices(q: TableFilters) {
+  const s = await snapshot();
   const key = JSON.stringify([filterKey(q), q.search?.trim().toLowerCase() || "", q.sort || "reference-date", q.direction || "asc"]);
   const hit = windows.get(key);
-  const s = await snapshot();
   if (hit) return { s, indices: hit };
   const matches = matcher(s, q), search = q.search?.trim().toLowerCase();
   const indices: number[] = [];

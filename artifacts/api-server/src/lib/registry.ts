@@ -95,8 +95,9 @@ function stableEntryKey(s: Snapshot, r: Row) {
 }
 let options: RegistryOptions | undefined;
 export async function registryOptions(): Promise<RegistryOptions> {
+  const s = await snapshot();
   if (options) return options;
-  const s = await snapshot(), sorted = (i: number) => s.dimensions[i].filter(Boolean).slice().sort((a, b) => a.localeCompare(b));
+  const sorted = (i: number) => s.dimensions[i].filter(Boolean).slice().sort((a, b) => a.localeCompare(b));
   const dates = sorted(11);
   options = {
     source: s.source, sourceRows: s.rows.length, from: dates[0], to: dates[dates.length - 1],

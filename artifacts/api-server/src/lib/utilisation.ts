@@ -83,8 +83,8 @@ async function snapshot(): Promise<FleetSnapshot> {
 
 let options: UtilisationOptions | undefined;
 export async function utilisationOptions(): Promise<UtilisationOptions> {
-  if (options) return options;
   const data = await snapshot();
+  if (options) return options;
   const sorted = (i: number) => data.dimensions[i].filter(Boolean).slice().sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
   const dates = data.dimensions[5].slice().sort();
   options = {
@@ -117,6 +117,7 @@ const cache = new Map<string, { expires: number; value: UtilisationDashboard }>(
 const LIMIT = 250;
 
 export async function utilisationDashboard(filters: UtilisationFilters): Promise<UtilisationDashboard> {
+  const data = await snapshot();
   const metadata = await utilisationOptions();
   const from = filters.from || metadata.minDate, to = filters.to || metadata.maxDate;
   const normalized = { from, to, ...Object.fromEntries(DIMENSIONS.filter((key) => filters[key]).map((key) => [key, filters[key]])) };
@@ -124,7 +125,6 @@ export async function utilisationDashboard(filters: UtilisationFilters): Promise
   const hit = cache.get(key);
   if (hit && hit.expires > Date.now()) return hit.value;
 
-  const data = await snapshot();
   const lookups = DIMENSIONS.map((dimension, i) => filters[dimension] ? data.dimensions[i].indexOf(filters[dimension]!) : null);
   const dateMatches = data.dimensions[5].map((date) => date >= from && date <= to);
   const ranks = DIMENSIONS.map(() => new Map<number, number>());
