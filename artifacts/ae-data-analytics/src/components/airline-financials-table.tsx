@@ -137,9 +137,6 @@ export function AirlineFinancialsTable({ filters, enabled, interval }: { filters
           )}
         </div>
       </div>
-      <div className="border-t border-foreground/30 px-2 py-1 text-[10.5px] text-muted-foreground">
-        Continuous scroll, fetched {PAGE} rows at a time. Default order fiscal year-end ascending. Blank metadata stays blank; negative amounts are kept as reported. Hover an amount for full source precision.
-      </div>
     </section>
   );
 }

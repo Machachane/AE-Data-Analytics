@@ -1,11 +1,10 @@
 import type { EmissionsRank } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { nf } from "@/lib/deliveries";
 
 const f2 = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Green horizontal ranking of transport-weighted CO2 intensity (gCO2e/RTK). Click a row to toggle the filter. */
-export function EmissionsRanking({ title, id, rows, limit, selected, onPick }: { title: string; id: string; rows?: EmissionsRank[]; limit?: number; selected: string; onPick: (v: string) => void }) {
+export function EmissionsRanking({ title, id, rows, selected, onPick }: { title: string; id: string; rows?: EmissionsRank[]; selected: string; onPick: (v: string) => void }) {
   const max = Math.max(1e-9, ...(rows ?? []).map((r) => Math.abs(r.value)));
   return (
     <section className="panel flex min-w-0 flex-col rounded-[3px] bg-card" aria-label={`${title} by CO2 intensity`}>
@@ -29,9 +28,6 @@ export function EmissionsRanking({ title, id, rows, limit, selected, onPick }: {
             </button>
           );
         })}
-      </div>
-      <div className="border-t border-foreground/30 px-2 py-1 text-[10.5px] text-muted-foreground tnum" data-testid={`note-rank-${id}`}>
-        {rows ? <>Top {nf(limit ?? rows.length)} &middot; gCO<sub>2</sub>e/RTK &middot; blank names omitted<br />0 may indicate incomplete intensity data.</> : "\u00a0"}
       </div>
     </section>
   );

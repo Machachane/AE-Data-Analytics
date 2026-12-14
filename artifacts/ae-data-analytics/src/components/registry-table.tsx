@@ -268,9 +268,6 @@ export function RegistryTable({ filters, enabled, interval, variant = "table" }:
           )}
         </div>
       </div>
-      <div className="border-t border-foreground/30 px-2 py-1 text-[10.5px] text-muted-foreground">
-        Continuous scroll, fetched {PAGE} rows at a time. Repeated monthly observations with identical attributes are collapsed to the latest update. Blank fields stay blank. CSV export includes every filtered entry.
-      </div>
       <Dialog open={!!selected} onOpenChange={(open) => { if (!open && !submitting) setSelected(null); }}>
         <DialogContent className="max-w-3xl">
           <DialogHeader>

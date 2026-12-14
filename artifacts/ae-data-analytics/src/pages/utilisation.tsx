@@ -230,11 +230,11 @@ export default function UtilisationPage() {
               ) : (
                 <>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-5">
-                    <Ranking title="Aircraft Type" dim="model" color="#e8743b" rows={data?.modelRanking} count={data?.rankingCounts.model} selected={filters?.model ?? ""} onPick={(v) => pick("model", v)} label={modelLabel} />
-                    <Ranking title="Engine" dim="engine" color="#1fa3d9" rows={data?.engineRanking} count={data?.rankingCounts.engine} selected={filters?.engine ?? ""} onPick={(v) => pick("engine", v)} />
-                    <Ranking title="Airline" dim="airline" color="#2ecc71" rows={data?.airlineRanking} count={data?.rankingCounts.airline} selected={filters?.airline ?? ""} onPick={(v) => pick("airline", v)} />
-                    <Ranking title="MSN" dim="msn" color="#2563eb" rows={data?.msnRanking} count={data?.rankingCounts.msn} selected={filters?.msn ?? ""} onPick={(v) => pick("msn", v)} />
-                    <Ranking title="Manufacturer" dim="manufacturer" color="#2ecc71" rows={data?.manufacturerRanking} count={data?.rankingCounts.manufacturer} selected={filters?.manufacturer ?? ""} onPick={(v) => pick("manufacturer", v)} />
+                    <Ranking title="Aircraft Type" dim="model" color="#e8743b" rows={data?.modelRanking} selected={filters?.model ?? ""} onPick={(v) => pick("model", v)} label={modelLabel} />
+                    <Ranking title="Engine" dim="engine" color="#1fa3d9" rows={data?.engineRanking} selected={filters?.engine ?? ""} onPick={(v) => pick("engine", v)} />
+                    <Ranking title="Airline" dim="airline" color="#2ecc71" rows={data?.airlineRanking} selected={filters?.airline ?? ""} onPick={(v) => pick("airline", v)} />
+                    <Ranking title="MSN" dim="msn" color="#2563eb" rows={data?.msnRanking} selected={filters?.msn ?? ""} onPick={(v) => pick("msn", v)} />
+                    <Ranking title="Manufacturer" dim="manufacturer" color="#2ecc71" rows={data?.manufacturerRanking} selected={filters?.manufacturer ?? ""} onPick={(v) => pick("manufacturer", v)} />
                   </div>
                   <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">
                     <MonthlyChart data={data} />
@@ -273,7 +273,7 @@ function CsvBtn({ name, onClick }: { name: string; onClick: () => void }) {
   );
 }
 
-function Ranking({ title, dim, color, rows, count, selected, onPick, label }: { title: string; dim: Dim; color: string; rows?: UtilisationRank[]; count?: number; selected: string; onPick: (v: string) => void; label?: (v: string) => string }) {
+function Ranking({ title, dim, color, rows, selected, onPick, label }: { title: string; dim: Dim; color: string; rows?: UtilisationRank[]; selected: string; onPick: (v: string) => void; label?: (v: string) => string }) {
   const max = Math.max(1, ...(rows ?? []).map((r) => Math.abs(r.value)));
   const show = (v: string) => (v === "" ? "(Blank)" : label ? label(v) : v);
   return (
@@ -299,9 +299,6 @@ function Ranking({ title, dim, color, rows, count, selected, onPick, label }: { 
             </button>
           );
         })}
-      </div>
-      <div className="border-t border-foreground/30 px-2 py-1 text-[10.5px] text-muted-foreground tnum">
-        {rows && count != null ? (rows.length < count ? <span data-testid={`note-top-${dim}`}>Top {nf(rows.length)} of {nf(count)} &middot; full list in filters</span> : <>{nf(count)} {title.toLowerCase()}{count === 1 ? "" : "s"}</>) : "\u00a0"}
       </div>
     </section>
   );

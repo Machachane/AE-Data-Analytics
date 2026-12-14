@@ -13,7 +13,7 @@ const niceMax = (v: number) => {
   return n * p;
 };
 
-export function MarketRangeChart({ kind, ranges, mode, selected, onPick, missing, loading }: { kind: RangeKind; ranges?: MarketRange[]; mode: ChartMode; selected: string[]; onPick: (t: string) => void; missing: string[]; loading: boolean }) {
+export function MarketRangeChart({ kind, ranges, mode, selected, onPick, loading }: { kind: RangeKind; ranges?: MarketRange[]; mode: ChartMode; selected: string[]; onPick: (t: string) => void; loading: boolean }) {
   const lease = kind === "lease";
   const color = lease ? "#22c98a" : "#2f8fe0";
   const dp = lease ? 3 : 2;
@@ -64,11 +64,6 @@ export function MarketRangeChart({ kind, ranges, mode, selected, onPick, missing
         })}
       </div>
       <div className="ml-[94px] mr-2 flex justify-between border-t border-foreground/30 pt-0.5 text-[10px] text-muted-foreground tnum">{ticks.map((t) => <span key={t}>{t.toLocaleString("en-US", { maximumFractionDigits: 3, useGrouping: false })}</span>)}</div>
-      <div className="px-2 pb-1.5 pt-1 text-[10px] leading-snug text-muted-foreground">
-        {list.length} aircraft types &middot; sorted by lower bound &middot; click a bar to filter.{" "}
-        {mode === "original" ? <span data-testid={`note-mode-${kind}`}>Original stacked layout: bar starts at the lower bound and its length equals the upper bound, so bar ends are low + high. Labels show actual source values.</span> : <span data-testid={`note-mode-${kind}`}>True interval: bar spans lower to upper bound.</span>}
-        {missing.length > 0 && <> Omitted (missing bounds): {missing.join(", ")}.</>}
-      </div>
     </section>
   );
 }

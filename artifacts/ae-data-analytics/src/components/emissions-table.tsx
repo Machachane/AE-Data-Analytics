@@ -147,9 +147,6 @@ export function EmissionsTable({ filters, enabled, interval }: { filters: GetEmi
           )}
         </div>
       </div>
-      <div className="border-t border-foreground/30 px-2 py-1 text-[10.5px] text-muted-foreground">
-        Continuous scroll, fetched {PAGE} rows at a time. Blank measures stay blank; reported zeros show as 0. Hover a value for full precision.
-      </div>
     </section>
   );
 }

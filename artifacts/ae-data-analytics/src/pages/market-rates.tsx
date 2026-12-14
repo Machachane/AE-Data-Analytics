@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { MultiSelect } from "@/components/multi-select";
 import { MarketRangeChart, type ChartMode } from "@/components/market-range-chart";
 import { MarketTable } from "@/components/market-table";
-import { filterMarketRows, isReversed, marketRanges, missingBoundTypes, type MarketFilters } from "@/lib/market-rates";
+import { filterMarketRows, isReversed, marketRanges, type MarketFilters } from "@/lib/market-rates";
 
 const MODULES = ["Summary", "Aircraft Registry", "Aircraft Utilisation", "Aviation Finance", "Airline Financials", "Market Value / Lease Rates", "Emissions", "Orders", "Deliveries", "Engine Profile", "Jurisdiction Risk"];
 const NAV: Record<string, string> = { Summary: "/summary", "Jurisdiction Risk": "/jurisdiction-risk", "Engine Profile": "/engine-profile", Deliveries: "/deliveries", Orders: "/orders", "Aircraft Utilisation": "/aircraft-utilisation", "Aviation Finance": "/aviation-finance", "Airline Financials": "/airline-financials", Emissions: "/emissions", "Aircraft Registry": "/aircraft-registry" };
@@ -68,8 +68,6 @@ export default function MarketRatesPage() {
   }), [rows]);
   const lease = useMemo(() => marketRanges(filtered, "lease"), [filtered]);
   const market = useMemo(() => marketRanges(filtered, "market"), [filtered]);
-  const missLease = useMemo(() => missingBoundTypes(filtered, "lease"), [filtered]);
-  const missMarket = useMemo(() => missingBoundTypes(filtered, "market"), [filtered]);
   const nTypes = new Set(filtered.map((r) => r.aircraftType)).size;
   const nMan = new Set(filtered.map((r) => r.manufacturer)).size;
   const reversed = useMemo(() => rows.filter(isReversed), [rows]);
@@ -186,8 +184,8 @@ export default function MarketRatesPage() {
               ) : (
                 <>
                   <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">
-                    <MarketRangeChart kind="lease" ranges={lease} mode={mode} selected={f.aircraftType} onPick={pickType} missing={missLease} loading={loading} />
-                    <MarketRangeChart kind="market" ranges={market} mode={mode} selected={f.aircraftType} onPick={pickType} missing={missMarket} loading={loading} />
+                    <MarketRangeChart kind="lease" ranges={lease} mode={mode} selected={f.aircraftType} onPick={pickType} loading={loading} />
+                    <MarketRangeChart kind="market" ranges={market} mode={mode} selected={f.aircraftType} onPick={pickType} loading={loading} />
                   </div>
                   <MarketTable rows={filtered} loading={loading} />
                 </>

@@ -193,9 +193,9 @@ export default function EmissionsPage() {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-                  <EmissionsRanking title="Engine Model" id="engine" rows={data?.engineRanking} limit={data?.rankingLimit} selected={f.engine} onPick={(v) => pick("engine", v)} />
-                  <EmissionsRanking title="Airline" id="airline" rows={data?.airlineRanking} limit={data?.rankingLimit} selected={f.airline} onPick={(v) => pick("airline", v)} />
-                  <EmissionsRanking title="MSN" id="msn" rows={data?.msnRanking} limit={data?.rankingLimit} selected={f.msn} onPick={(v) => pick("msn", v)} />
+                  <EmissionsRanking title="Engine Model" id="engine" rows={data?.engineRanking} selected={f.engine} onPick={(v) => pick("engine", v)} />
+                  <EmissionsRanking title="Airline" id="airline" rows={data?.airlineRanking} selected={f.airline} onPick={(v) => pick("airline", v)} />
+                  <EmissionsRanking title="MSN" id="msn" rows={data?.msnRanking} selected={f.msn} onPick={(v) => pick("msn", v)} />
                 </div>
               )}
 
