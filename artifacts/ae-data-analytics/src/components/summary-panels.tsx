@@ -107,12 +107,11 @@ export function ManufacturerDonut({ rows, loading }: { rows: SummaryValue[]; loa
   );
 }
 
-export function IntensityBars({ rows, loading, limit }: { rows: SummaryIntensity[]; loading: boolean; limit: number }) {
+export function IntensityBars({ rows, loading }: { rows: SummaryIntensity[]; loading: boolean }) {
   const max = Math.max(1, ...rows.filter((r) => !r.unavailable).map((r) => r.value));
   return (
     <Panel id="intensity" title={<>Airline CO<sub>2</sub> intensity (gCO<sub>2</sub>e/RTK)</>}
-      onExport={rows.length ? () => downloadText("summary-co2-intensity.csv", toCsv(["Airline", "gCO2e/RTK", "Unavailable", "Source rows"], rows.map((r) => [r.name, r.unavailable ? "" : r.value, r.unavailable ? "yes" : "no", r.rows]))) : undefined}
-      note={`Transport-weighted gCO2e/RTK, not an arithmetic mean. Up to ${limit} airlines; outliers kept.`}>
+      onExport={rows.length ? () => downloadText("summary-co2-intensity.csv", toCsv(["Airline", "gCO2e/RTK", "Unavailable", "Source rows"], rows.map((r) => [r.name, r.unavailable ? "" : r.value, r.unavailable ? "yes" : "no", r.rows]))) : undefined}>
       {loading ? <Loading /> : !rows.length ? <Empty text="No matched emission rows." /> : (
         <div className="thin-scroll max-h-[230px] overflow-y-auto text-[11px]">
           <div className="sticky top-0 grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] border-b border-foreground/30 bg-card py-0.5 font-semibold"><span>Airline</span><span>gCO<sub>2</sub>e/RTK</span></div>
@@ -137,8 +136,7 @@ export function IntensityBars({ rows, loading, limit }: { rows: SummaryIntensity
 export function EngineTable({ rows, loading }: { rows: SummaryVolume[]; loading: boolean }) {
   return (
     <Panel id="engines" title="Engine code: deliveries and orders"
-      onExport={rows.length ? () => downloadText("summary-engine-codes.csv", toCsv(["Engine Code", "Total Deliveries", "Total Orders"], rows.map((r) => [r.name, r.deliveries, r.orders]))) : undefined}
-      note="Source order/delivery vendor codes (CF, GE, PW, RR, NS, Unidentified), not fleet engine models. Per-variant counts are not allocated.">
+      onExport={rows.length ? () => downloadText("summary-engine-codes.csv", toCsv(["Engine Code", "Total Deliveries", "Total Orders"], rows.map((r) => [r.name, r.deliveries, r.orders]))) : undefined}>
       {loading ? <Loading /> : !rows.length ? <Empty /> : (
         <div className="thin-scroll max-h-[230px] overflow-y-auto text-[11px]">
           <div className="sticky top-0 grid grid-cols-[1fr_80px_70px] border-b border-foreground/30 bg-card py-0.5 font-semibold"><span>Engine Code</span><span className="text-right">Total Deliveries</span><span className="text-right">Total Orders</span></div>
@@ -153,11 +151,10 @@ export function EngineTable({ rows, loading }: { rows: SummaryVolume[]; loading:
   );
 }
 
-export function FinanceTable({ rows, year, sourceRows, loading }: { rows: SummaryFinance[]; year: string; sourceRows: number; loading: boolean }) {
+export function FinanceTable({ rows, year, loading }: { rows: SummaryFinance[]; year: string; loading: boolean }) {
   return (
     <Panel id="finance" title={`Financials, FY ${year || "\u2014"}`}
-      onExport={rows.length ? () => downloadText("summary-financials.csv", toCsv(["Category", "Presentation amount", "Source amount", "Financial Year", "IFRS16/ASC842 Adoption", "Source rows"], rows.map((r) => [r.category, r.amount, r.rawAmount, r.financialYear, r.ifrs, r.rows]))) : undefined}
-      note={`Exploratory sum of ${fmtInt(sourceRows)} source lines across periods and scopes, not a consolidated statement. USD at source scale (no unit declared). Liabilities and Total Equity shown negative for presentation.`}>
+      onExport={rows.length ? () => downloadText("summary-financials.csv", toCsv(["Category", "Presentation amount", "Source amount", "Financial Year", "IFRS16/ASC842 Adoption", "Source rows"], rows.map((r) => [r.category, r.amount, r.rawAmount, r.financialYear, r.ifrs, r.rows]))) : undefined}>
       {loading ? <Loading /> : !rows.length ? <Empty text="No financial lines for this airline and year." /> : (
         <div className="thin-scroll max-h-[230px] overflow-y-auto overflow-x-hidden text-[11px]">
           <div className="sticky top-0 grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,0.8fr)] gap-x-1 border-b border-foreground/30 bg-card py-0.5 font-semibold"><span>Financials</span><span className="break-words text-right leading-tight">Amount</span><span className="break-words leading-tight">FY</span><span className="break-all leading-tight">IFRS16/ ASC842</span></div>

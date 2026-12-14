@@ -232,9 +232,9 @@ export default function SummaryPage() {
               </div>
 
               <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1.15fr]">
-                <IntensityBars rows={dash?.intensities ?? []} loading={loading} limit={dash?.rankingLimit ?? 250} />
+                <IntensityBars rows={dash?.intensities ?? []} loading={loading} />
                 <EngineTable rows={dash?.engines ?? []} loading={loading} />
-                <FinanceTable rows={dash?.finance ?? []} year={dash?.financeYear ?? ""} sourceRows={dash?.financeRows ?? 0} loading={loading} />
+                <FinanceTable rows={dash?.finance ?? []} year={dash?.financeYear ?? ""} loading={loading} />
               </div>
 
               <div className="grid grid-cols-1 gap-2">
