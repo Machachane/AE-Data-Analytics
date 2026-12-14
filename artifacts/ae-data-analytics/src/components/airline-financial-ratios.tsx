@@ -146,7 +146,6 @@ function RatioDefinitions({ statements }: { statements: AirlineFinancialRatioSta
           <h2 className="text-[12px] font-semibold">Ratios &amp; KPIs · {periodLabel(latest)}</h2>
           <span className="text-[9px] text-muted-foreground">Currency: {latest.currency || "not stated"} · FY end {latest.fiscalYearEnd}</span>
         </div>
-        <p className="mt-0.5 text-[10px] text-muted-foreground">Each result uses exact metric inputs from the selected reporting basis.</p>
       </div>
       {categories.map(([category, ratios]) => (
         <div key={category} data-testid={`ratio-category-${slug(category)}`}>
@@ -391,11 +390,6 @@ export function AirlineFinancialRatios({ options, airline: initialAirline }: Pro
       <header className="flex flex-wrap items-start gap-2 px-1 pb-1">
         <div className="mr-auto">
           <h1 className="text-[18px] font-semibold leading-tight tracking-tight sm:text-[21px]">Financial ratios <span className="text-primary">&amp;</span> KPIs</h1>
-          <p className="mt-1 text-[10px] text-muted-foreground">Derived measures, tied back to the reported lines and reporting basis that produced them.</p>
-        </div>
-        <div className="flex items-center gap-2 rounded-[3px] border-l-2 border-primary bg-primary/[0.08] px-2.5 py-1.5 text-[9px]">
-          <Layers3 className="h-4 w-4 text-primary" />
-          <div><div className="font-semibold uppercase tracking-[0.1em] text-primary">Source-first analysis</div><div className="text-muted-foreground">Matched basis · traceable inputs</div></div>
         </div>
       </header>
 

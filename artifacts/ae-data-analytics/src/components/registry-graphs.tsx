@@ -100,7 +100,6 @@ function Donut({ rows, selected, onPick }: { rows?: RegistryManufacturerCount[];
           </div>
         </div>
       )}
-      <p className="border-t border-foreground/20 px-2 py-1 text-[10.5px] text-muted-foreground">Measure: count of monthly source observations per manufacturer ({nf(total)} total), not distinct aircraft.</p>
     </section>
   );
 }
@@ -130,7 +129,7 @@ function Matrix({ id, title, heads, rows, color, limit, anySel }: { id: string; 
         ))}
       </div>
       <div className="border-t border-foreground/30 px-2 py-1 text-[10.5px] text-muted-foreground">
-        {rows ? (limit != null && rows.length >= limit ? `Top ${limit}` : `${rows.length} shown`) : "\u00a0"} &middot; distinct MSN
+        {rows ? (limit != null && rows.length >= limit ? `Top ${limit}` : `${rows.length} shown`) : "\u00a0"}
       </div>
     </section>
   );
@@ -167,7 +166,6 @@ function Funnel({ rows, selected, onPick }: { rows?: RegistryManufacturerCount[]
           <div className="text-center text-[10.5px] font-semibold tnum">{pct(lastV, first)}</div>
         </div>
       )}
-      <p className="border-t border-foreground/20 px-2 py-1 text-[10.5px] text-muted-foreground">Bar length: monthly source observation count per manufacturer relative to the largest (100%). Not a count of distinct models or MSNs.</p>
     </section>
   );
 }
@@ -197,7 +195,6 @@ export function RegistryGraphs({ data, selected, onPick, onPickPair, table }: {
         <div className="min-w-0">{table}</div>
         <Funnel rows={data?.manufacturerCounts} selected={selected.manufacturer} onPick={(v) => onPick("manufacturer", v)} />
       </div>
-      <p className="text-[10.5px] text-muted-foreground">Ranking bars count distinct MSNs across the full source history and are non-additive. Click or press Enter on any bar, slice or legend entry to toggle its filter; operator and model rows set both filters together.</p>
     </div>
   );
 }

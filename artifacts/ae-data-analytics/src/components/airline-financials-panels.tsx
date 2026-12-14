@@ -93,7 +93,7 @@ export function CategoryTree({ metrics, selected, onChange, loading }: { metrics
 const COLORS = { increase: "hsl(var(--chart-3))", decrease: "hsl(var(--chart-4))", total: "hsl(var(--chart-1))" };
 const compact = (v: number) => Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : Math.abs(v) >= 1e3 ? `${(v / 1e3).toFixed(1)}K` : v.toFixed(2);
 
-export function Waterfall({ totals, hasSelection, loading, mixed }: { totals: AirlineMetricTotal[]; hasSelection: boolean; loading: boolean; mixed: string | null }) {
+export function Waterfall({ totals, hasSelection, loading }: { totals: AirlineMetricTotal[]; hasSelection: boolean; loading: boolean }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(800);
   useEffect(() => {
@@ -101,7 +101,7 @@ export function Waterfall({ totals, hasSelection, loading, mixed }: { totals: Ai
     const ro = new ResizeObserver(() => setW(el.clientWidth)); ro.observe(el); setW(el.clientWidth);
     return () => ro.disconnect();
   }, []);
-  const { steps, skipped } = useMemo(() => buildWaterfallSteps(totals), [totals]);
+  const { steps } = useMemo(() => buildWaterfallSteps(totals), [totals]);
   const [hover, setHover] = useState<number | null>(null);
   const H = 320, PADL = 64, PADT = 16, LABEL_H = 110;
   const slot = Math.max(46, (w - PADL - 8) / Math.max(steps.length, 1));
@@ -124,11 +124,6 @@ export function Waterfall({ totals, hasSelection, loading, mixed }: { totals: Ai
         </div>
         <span className="text-[10.5px] text-muted-foreground">{SCALE_LABEL}</span>
       </div>
-      {hasSelection && steps.length > 0 && (
-        <div className="mx-2 mb-1 rounded-[3px] border-l-2 border-[hsl(var(--chart-5))] bg-foreground/[0.04] px-2 py-1 text-[10.5px] text-muted-foreground" data-testid="text-waterfall-caveat">
-          Exploratory source-amount sum, not an accounting reconciliation or official statement. Selected metrics can include nested subtotals and are summed as reported{mixed ? ` across ${mixed}` : ""}. Signs are kept as in source.
-        </div>
-      )}
       <div className="relative"><div ref={wrap} className="thin-scroll overflow-x-auto" data-testid="chart-waterfall">
         {!hasSelection ? (
           <div className="flex h-[320px] items-center justify-center px-6 text-center" data-testid="empty-waterfall">
@@ -177,7 +172,6 @@ export function Waterfall({ totals, hasSelection, loading, mixed }: { totals: Ai
           </div>
         )}
       </div>
-      {skipped.length > 0 && <p className="px-2 py-1 text-[10.5px] text-muted-foreground">No source amounts (excluded, not counted as zero): {skipped.map((s) => s.metric).join(", ")}.</p>}
     </section>
   );
 }
@@ -256,7 +250,6 @@ export function StatementGenerator({ options, airline }: { options: AirlineFinan
     <div className="panel space-y-3 rounded-[3px] bg-card p-3 sm:p-4 print:hidden">
       <div className="border-b border-border pb-3">
         <div className="text-[14px] font-semibold">Balance Sheet &amp; Profit &amp; Loss Generator</div>
-        <p className="mt-1 max-w-4xl text-[11.5px] leading-relaxed text-muted-foreground">Choose one actual source statement. Selectors cascade through {st.length.toLocaleString("en-US")} real airline / year / period / scope / fiscal year-end combinations, so overlapping annual, half-year and quarterly figures are never mixed. This generator is independent of the financial overview filters.</p>
       </div>
         {!options ? <Skeleton className="h-20" /> : !pick ? <p className="text-[12px]">No statement combinations available in the source.</p> : (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">

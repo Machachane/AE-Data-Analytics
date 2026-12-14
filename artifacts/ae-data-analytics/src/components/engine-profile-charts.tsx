@@ -45,7 +45,6 @@ export function EngineDonut({ id, title, legendTitle, data, total, selected, onP
       <div className="flex items-start gap-2 px-2 pt-1.5">
         <div className="mr-auto min-w-0">
           <h2 className="text-[11.5px] font-semibold leading-tight">{title}</h2>
-          <p className="text-[10px] text-muted-foreground">Share of profile entries ({total} rows), not fleet or installed-engine share</p>
         </div>
         <CsvBtn id={id} title={title} rows={data.map((d) => ({ [legendTitle]: d.name, profile_entries: d.count, share_pct: +(d.share * 100).toFixed(2) }))} />
       </div>
@@ -219,7 +218,6 @@ export function EngineDetailTable({ rows, loading }: { rows: EngineProfileRecord
           </tbody>
         </table>
       </div>
-      <div className="border-t border-foreground/30 px-2 py-1 text-[10.5px] text-muted-foreground">All {rows.length} filtered rows render in one scroll area. Comments are shown in full. Blank source fields show as a dash; CSV keeps raw values.</div>
     </section>
   );
 }

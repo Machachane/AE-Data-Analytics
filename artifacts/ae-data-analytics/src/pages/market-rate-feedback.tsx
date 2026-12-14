@@ -76,7 +76,6 @@ export default function MarketRateFeedbackPage() {
               <ArrowLeft className="h-3.5 w-3.5" /> Market Value / Lease Rates
             </Link>
             <h1 className="text-xl font-semibold tracking-tight">Market-rate feedback review</h1>
-            <p className="mt-1 max-w-2xl text-[12px] text-muted-foreground">Review suggestions before they affect valuation records. Approved values override the imported snapshot; the source file remains unchanged.</p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
             <div className="rounded border border-primary/30 bg-primary/10 px-3 py-2 text-right">

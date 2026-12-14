@@ -79,7 +79,6 @@ export default function RegistryCorrectionsPage() {
               <ArrowLeft className="h-3.5 w-3.5" /> Aircraft Registry
             </Link>
             <h1 className="text-xl font-semibold tracking-tight">Registry correction review</h1>
-            <p className="mt-1 max-w-2xl text-[12px] text-muted-foreground">Review team suggestions before they affect the Registry entries table. Approved values are stored as private corrections over the imported source snapshot.</p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
             <div className="rounded border border-primary/30 bg-primary/10 px-3 py-2 text-right">

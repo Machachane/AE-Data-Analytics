@@ -106,9 +106,6 @@ export default function AirlineFinancialsPage() {
       </Tooltip>
     );
   };
-  const mixed = dash && ((dash.airlineCount > 1) || (dash.yearCount > 1) || (dash.periodCount > 1))
-    ? [dash.airlineCount > 1 && `${dash.airlineCount} airlines`, dash.yearCount > 1 && `${dash.yearCount} years`, dash.periodCount > 1 && `${dash.periodCount} periods`].filter(Boolean).join(", ") : null;
-
   return (
     <div className="airline-financials-page min-h-[100dvh] bg-background text-foreground">
       <nav className="thin-scroll flex overflow-x-auto border-b border-border bg-sidebar print:hidden" aria-label="Modules">
@@ -250,7 +247,7 @@ export default function AirlineFinancialsPage() {
                   <div className="mt-2 grid grid-cols-1 gap-2 lg:grid-cols-[minmax(0,1fr)_230px]">
                     <div className="min-w-0 space-y-2">
                       <AirlineFinancialsTable filters={filters} enabled={!!options} interval={interval} />
-                      <Waterfall totals={dash?.metricTotals ?? []} hasSelection={metricIds.length > 0} loading={dq.isLoading || (dq.isFetching && !dash?.metricTotals.length)} mixed={mixed} />
+                      <Waterfall totals={dash?.metricTotals ?? []} hasSelection={metricIds.length > 0} loading={dq.isLoading || (dq.isFetching && !dash?.metricTotals.length)} />
                     </div>
                     <CategoryTree metrics={options?.metrics ?? []} selected={metricIds} onChange={setMetricIds} loading={!options} />
                   </div>

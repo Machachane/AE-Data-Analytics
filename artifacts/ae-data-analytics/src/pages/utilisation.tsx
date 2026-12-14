@@ -435,7 +435,6 @@ function AnalysisTable({ rows }: { rows: UtilisationAnalysis[] }) {
     <section className="panel min-w-0 space-y-2 rounded-[3px] bg-card p-3" data-testid={`${idPrefix}fhfc-analysis`}>
         <div>
           <h2 className="text-[13px] font-semibold">FH/FC Analysis by Model</h2>
-          <p className="text-[11px] text-muted-foreground">Per-model aggregates for the current filters. FH = flight hours, FC = flight cycles.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex h-7 items-center gap-1 rounded-[3px] border border-input px-1.5">

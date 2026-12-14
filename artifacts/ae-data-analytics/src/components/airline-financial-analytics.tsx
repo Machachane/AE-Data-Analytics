@@ -195,7 +195,6 @@ function FinancialTrend({ statements, currency }: { statements: AirlineFinancial
         <div className="mr-auto">
           <div className="text-[9px] font-semibold uppercase tracking-[0.14em] text-primary">02 · Reported performance</div>
           <h2 className="mt-1 text-[13px] font-semibold">Revenue &amp; earnings through time</h2>
-          <p className="mt-1 text-[9px] text-muted-foreground">Reported values only · gaps remain where source inputs are missing or ambiguous.</p>
         </div>
         <span className="font-mono text-[9px] text-muted-foreground">{currency || "Currency not stated"} · source scale</span>
       </div>
@@ -289,7 +288,6 @@ function Profitability({ statements }: { statements: AirlineFinancialAnalyticsSt
       <div className="border-b border-border px-3 py-3 sm:px-4">
         <div className="text-[9px] font-semibold uppercase tracking-[0.14em] text-primary">03 · Profitability</div>
         <h2 className="mt-1 text-[13px] font-semibold">Margins, when inputs are present</h2>
-        <p className="mt-1 text-[9px] text-muted-foreground">Source-provided profitability measures · unavailable points are left as gaps.</p>
       </div>
       {measures.length && statements.length ? (
         <>
@@ -332,10 +330,6 @@ function Profitability({ statements }: { statements: AirlineFinancialAnalyticsSt
               </div>;
             })}
           </div>
-          <div className="border-t border-border bg-primary/[0.06] px-3 py-2 text-[8px] leading-relaxed text-muted-foreground">
-            <span className="mr-2 font-semibold uppercase tracking-[0.1em] text-primary">Basis</span>
-            Displayed as supplied by the analytics source. No margin is derived where inputs are missing, ambiguous, or have a zero denominator.
-          </div>
         </>
       ) : <div className="px-4 py-10 text-center text-[10px] text-muted-foreground" data-testid="empty-profitability">No profitability measures were returned for this reporting basis.</div>}
     </section>
@@ -350,7 +344,6 @@ function RevenueMix({ statement }: { statement?: AirlineFinancialAnalyticsStatem
       <div className="border-b border-border px-3 py-3 sm:px-4">
         <div className="text-[9px] font-semibold uppercase tracking-[0.14em] text-primary">04 · Revenue mix</div>
         <h2 className="mt-1 text-[13px] font-semibold">Reported revenue lines</h2>
-        <p className="mt-1 text-[9px] text-muted-foreground">Latest matched statement · no component is assumed to reconcile to total revenue.</p>
       </div>
       {measures.length ? <div className="divide-y divide-border/70 px-3">
         {measures.map((measure, index) => {
@@ -372,7 +365,6 @@ function RevenueMix({ statement }: { statement?: AirlineFinancialAnalyticsStatem
           </div>;
         })}
       </div> : <div className="px-4 py-9 text-center text-[10px] text-muted-foreground" data-testid="empty-revenue-mix">No revenue-mix lines were supplied for the latest matched statement.</div>}
-      <div className="border-t border-border px-3 py-2 text-[8px] text-muted-foreground">Scale bars compare absolute amounts within the available reported lines; unavailable lines are not treated as zero.</div>
     </section>
   );
 }
@@ -411,7 +403,6 @@ function BalanceSheet({ statement }: { statement?: AirlineFinancialAnalyticsStat
           </div>
         ))}
       </div>
-      <div className="border-t border-border px-3 py-2 text-[8px] leading-relaxed text-muted-foreground">Closing balances are shown as reported. Context only; this is not a liquidity, solvency, or credit assessment.</div>
     </section>
   );
 }
@@ -469,7 +460,6 @@ export function AirlineFinancialAnalytics({ options, airline: initialAirline }: 
             <span className="flex h-7 w-7 items-center justify-center border border-primary/50 bg-primary/10"><LineChartIcon className="h-3.5 w-3.5 text-primary" /></span>
             <h1 className="text-[18px] font-semibold leading-tight tracking-tight sm:text-[21px]">Airline Financial <span className="text-primary">Analytics</span></h1>
           </div>
-          <p className="mt-1.5 max-w-2xl text-[10px] leading-relaxed text-muted-foreground">A reported-line view of performance, profitability and balance-sheet context. Every figure stays on one selected reporting basis.</p>
         </div>
         <div className="flex items-center gap-2 border-l-2 border-primary bg-primary/[0.08] px-2.5 py-2">
           <Layers3 className="h-4 w-4 text-primary" />
