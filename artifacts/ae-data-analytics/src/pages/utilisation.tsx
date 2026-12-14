@@ -473,11 +473,6 @@ function AnalysisTable({ rows }: { rows: UtilisationAnalysis[] }) {
             </tbody>
           </table>
         </div>
-        <ul className="list-disc space-y-0.5 pl-4 text-[10.5px] text-muted-foreground">
-          <li>Aircraft = distinct MSN. Total FH = SUM(MONTHLY_HOURS_TTL), negative source adjustments included.</li>
-          <li>Avg Monthly FH = mean MONTHLY_HOURS_TTL; Avg Monthly FC (LTT) = mean AVG_FC_LTT.</li>
-          <li>LTM columns = mean last-twelve-month hours/cycles divided per month; Ratio (LTT) = mean HRS_PER_CYCLE. Blank values excluded from means.</li>
-        </ul>
     </section>
   );
 }

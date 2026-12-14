@@ -5,7 +5,7 @@ import { Download } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SUMMARY_COLORS, downloadText, fmt2, fmtFull, fmtInt, pct, toCsv } from "@/lib/summary";
 
-export function Panel({ title, children, onExport, note, id, className = "" }: { title: ReactNode; children: ReactNode; onExport?: () => void; note?: ReactNode; id: string; className?: string }) {
+export function Panel({ title, children, onExport, id, className = "" }: { title: ReactNode; children: ReactNode; onExport?: () => void; id: string; className?: string }) {
   return (
     <section className={`panel flex min-w-0 flex-col rounded-[3px] bg-card ${className}`} data-testid={`panel-${id}`}>
       <div className="flex items-center gap-2 px-2 pt-1.5">
@@ -13,7 +13,6 @@ export function Panel({ title, children, onExport, note, id, className = "" }: {
         {onExport && <button data-testid={`button-export-${id}`} onClick={onExport} title="Export all rows as CSV" className="ml-auto flex items-center gap-1 rounded-[3px] px-1 text-[10.5px] text-muted-foreground hover:bg-foreground/10 hover:text-foreground print:hidden"><Download className="h-3 w-3" />CSV</button>}
       </div>
       <div className="min-h-0 flex-1 p-2 pt-1">{children}</div>
-      {note && <div className="px-2 pb-1.5 text-[10px] leading-snug text-muted-foreground">{note}</div>}
     </section>
   );
 }
@@ -26,8 +25,7 @@ export function RegionBars({ id, title, valueLabel, rows, color, loading }: { id
   const max = Math.max(1, ...rows.map((r) => r.value));
   const total = rows.reduce((s, r) => s + r.value, 0);
   return (
-    <Panel id={id} title={title} onExport={rows.length ? () => downloadText(`summary-${id}.csv`, toCsv(["Region", valueLabel], rows.map((r) => [r.name, r.value]))) : undefined}
-      note={rows.length ? `${rows.length} regions, total ${fmtInt(total)}` : undefined}>
+    <Panel id={id} title={title} onExport={rows.length ? () => downloadText(`summary-${id}.csv`, toCsv(["Region", valueLabel], rows.map((r) => [r.name, r.value]))) : undefined}>
       {loading ? <Loading /> : !rows.length ? <Empty /> : (
         <div className="thin-scroll max-h-[170px] overflow-y-auto text-[11px]">
           <div className="sticky top-0 grid grid-cols-[1fr_1fr] border-b border-foreground/30 bg-card py-0.5 font-semibold"><span>Region</span><span>{valueLabel}</span></div>

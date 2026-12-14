@@ -127,10 +127,7 @@ export function Waterfall({ totals, hasSelection, loading }: { totals: AirlineMe
       <div className="relative"><div ref={wrap} className="thin-scroll overflow-x-auto" data-testid="chart-waterfall">
         {!hasSelection ? (
           <div className="flex h-[320px] items-center justify-center px-6 text-center" data-testid="empty-waterfall">
-            <div>
-              <div className="text-[17px] font-semibold uppercase tracking-[0.03em]">Select metrics on the right filter for analysis</div>
-              <p className="mt-1 text-[11px] text-muted-foreground">The waterfall stays empty until at least one metric or category is ticked. No zero chart is drawn.</p>
-            </div>
+            <div className="text-[17px] font-semibold uppercase tracking-[0.03em]">Select metrics on the right filter for analysis</div>
           </div>
         ) : loading ? <Skeleton className="m-2 h-[300px]" /> : !steps.length ? (
           <div className="flex h-[320px] items-center justify-center text-center text-[12px] text-muted-foreground" data-testid="empty-waterfall-values">No source amounts for the selected metrics under these filters.</div>
@@ -286,10 +283,6 @@ export function StatementGenerator({ options, airline }: { options: AirlineFinan
               <Section title="Balance Sheet" rows={s.balanceSheet} />
               <Section title="Profit & Loss" rows={s.profitLoss} />
             </div>
-            <ul className="list-disc space-y-0.5 pl-4 text-[10.5px] text-muted-foreground">
-              <li>Actual source lines only, in logical order. Zeros are reported zeros; blank or absent lines are missing. No subtotals or totals are calculated.</li>
-              {s.notes.map((n) => <li key={n}>{n}</li>)}
-            </ul>
           </div>
         ))}
     </div>
