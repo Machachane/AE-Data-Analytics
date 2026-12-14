@@ -9,8 +9,8 @@ import {
   SubmitRegistryCorrectionBody,
   SubmitRegistryCorrectionResponse,
 } from "@workspace/api-zod";
-import { db, registryCorrectionCasesTable } from "@workspace/db";
-import { registryRecordById } from "../lib/registry";
+import { analyticsDatasetAdjustmentTable, db, registryCorrectionCasesTable } from "@workspace/db";
+import { registryRecordById, registryRecordIdentity } from "../lib/registry";
 
 const router: IRouter = Router();
 const editFields = [
@@ -97,8 +97,11 @@ router.post("/registry/corrections", async (req, res): Promise<void> => {
     msn: row.msn,
     operator: row.operator,
   };
+  const identity = await registryRecordIdentity(row.id);
   const [saved] = await db.insert(registryCorrectionCasesTable).values({
     recordId: row.id,
+    recordKey: identity?.recordKey ?? null,
+    sourceImportId: identity?.sourceImportId ?? null,
     aircraft,
     originalValues,
     proposedValues: submitted,
@@ -114,14 +117,41 @@ router.patch("/registry/corrections/:id", async (req, res): Promise<void> => {
     res.status(400).json({ error: "Provide a valid approval or rejection decision." });
     return;
   }
-  const [reviewed] = await db.update(registryCorrectionCasesTable).set({
-    status: body.data.decision === "approve" ? "approved" : "rejected",
-    reviewNote: body.data.reviewNote?.trim() || null,
-    reviewedAt: new Date(),
-  }).where(and(
-    eq(registryCorrectionCasesTable.id, params.data.id),
-    eq(registryCorrectionCasesTable.status, "pending"),
-  )).returning();
+  const reviewed = await db.transaction(async (tx) => {
+    const [updated] = await tx.update(registryCorrectionCasesTable).set({
+      status: body.data.decision === "approve" ? "approved" : "rejected",
+      reviewNote: body.data.reviewNote?.trim() || null,
+      reviewedAt: new Date(),
+    }).where(and(
+      eq(registryCorrectionCasesTable.id, params.data.id),
+      eq(registryCorrectionCasesTable.status, "pending"),
+    )).returning();
+    if (!updated) return null;
+    if (updated.status === "approved" && updated.recordKey) {
+      const now = new Date();
+      for (const [field, value] of Object.entries(updated.proposedValues)) {
+        await tx.update(analyticsDatasetAdjustmentTable)
+          .set({ status: "superseded", supersededAt: now })
+          .where(and(
+            eq(analyticsDatasetAdjustmentTable.module, "aircraft-registry"),
+            eq(analyticsDatasetAdjustmentTable.recordKey, updated.recordKey),
+            eq(analyticsDatasetAdjustmentTable.field, field),
+            eq(analyticsDatasetAdjustmentTable.status, "active"),
+          ));
+        await tx.insert(analyticsDatasetAdjustmentTable).values({
+          module: "aircraft-registry",
+          recordKey: updated.recordKey,
+          field,
+          value,
+          caseType: "registry_correction",
+          caseId: updated.id,
+          baseImportId: updated.sourceImportId ?? null,
+          status: "active",
+        });
+      }
+    }
+    return updated;
+  });
   if (!reviewed) {
     const [existing] = await db.select({ id: registryCorrectionCasesTable.id })
       .from(registryCorrectionCasesTable)

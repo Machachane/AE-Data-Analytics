@@ -1,7 +1,6 @@
 import { gunzip } from "node:zlib";
 import { promisify } from "node:util";
-import { asc, eq } from "drizzle-orm";
-import { db, utilisationObservationsTable } from "@workspace/db";
+import { pool } from "@workspace/db";
 import { activeAnalyticsRelease, dimensionId, dimensionIndexMaps, metadataDimensions, releaseMetadata } from "./analytics-data";
 import { ObjectStorageService } from "./objectStorage";
 import type { UtilisationDashboard, UtilisationOptions } from "@workspace/api-zod";
@@ -42,19 +41,26 @@ async function snapshot(): Promise<FleetSnapshot> {
         const metadata = releaseMetadata<{ version: number; dimensions: string[][] }>(release);
         const dimensions = metadataDimensions(metadata, 6);
         const indexes = dimensionIndexMaps(dimensions);
-        const rows = await db.select().from(utilisationObservationsTable)
-          .where(eq(utilisationObservationsTable.importId, release.id))
-          .orderBy(asc(utilisationObservationsTable.sourceOrdinal));
+        const result = await pool.query<unknown[]>({
+          text: `SELECT operator, aircraft_model, msn, aircraft_manufacturer, engine_master_series,
+                        source_month::text, monthly_hours_ttl, avg_fc_ltt, hours_per_cycle, avg_fh_ltm, avg_fc_ltm
+                 FROM utilisation_observations
+                 WHERE import_id = $1
+                 ORDER BY source_ordinal ASC`,
+          values: [release.id],
+          rowMode: "array",
+        });
         return {
           version: metadata.version, source: release.sourceName, dimensions,
-          rows: rows.map((row) => [
-            dimensionId(indexes, 0, row.operator), dimensionId(indexes, 1, row.aircraftModel),
-            dimensionId(indexes, 2, row.msn), dimensionId(indexes, 3, row.aircraftManufacturer),
-            dimensionId(indexes, 4, row.engineMasterSeries), dimensionId(indexes, 5, row.sourceMonth),
-            row.monthlyHoursTtl, row.avgFcLtt, row.hoursPerCycle, row.avgFhLtm, row.avgFcLtm,
+          rows: result.rows.map((row) => [
+            dimensionId(indexes, 0, row[0] as string), dimensionId(indexes, 1, row[1] as string),
+            dimensionId(indexes, 2, row[2] as string), dimensionId(indexes, 3, row[3] as string),
+            dimensionId(indexes, 4, row[4] as string), dimensionId(indexes, 5, row[5] as string),
+            row[6] as number | null, row[7] as number | null, row[8] as number | null,
+            row[9] as number | null, row[10] as number | null,
           ]) as FleetRow[],
         };
-      })() };
+      })().catch((error) => { if (activeLoading?.id === release.id) activeLoading = undefined; throw error; }) };
     }
     return activeLoading.promise;
   }

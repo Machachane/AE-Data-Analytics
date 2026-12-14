@@ -46,7 +46,7 @@ export const analyticsDatasetAdjustmentTable = pgTable("analytics_dataset_adjust
   module: text("module").notNull(),
   recordKey: text("record_key").notNull(),
   field: text("field").notNull(),
-  value: jsonb("value").$type<string | number | null>().notNull(),
+  value: jsonb("value").$type<string | number | null>(),
   caseType: text("case_type").notNull(),
   caseId: integer("case_id").notNull(),
   baseImportId: integer("base_import_id").references(() => analyticsDatasetImportsTable.id),

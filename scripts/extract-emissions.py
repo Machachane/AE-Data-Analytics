@@ -2,13 +2,14 @@
 import gzip
 import json
 import math
+import os
 from datetime import datetime, timedelta
 from collections import defaultdict
 from pathlib import Path
 import xml.etree.ElementTree as ET
 import zipfile
 
-SOURCE = Path("attached_assets/MASTER_DATABASE_1795046063303.xlsx")
+SOURCE = Path(os.environ.get("ANALYTICS_SOURCE_PATH", "attached_assets/MASTER_DATABASE_1795046063303.xlsx"))
 TARGET = Path("generated-artifacts/emissions.json.gz")
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 COLS = ["A", "B", "C", "D", "E", "F", "L", "K", "M", "O", "Q", "R"]

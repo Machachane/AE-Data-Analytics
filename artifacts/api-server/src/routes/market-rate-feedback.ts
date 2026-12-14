@@ -13,8 +13,8 @@ import {
   SubmitMarketRateFeedbackBody,
   SubmitMarketRateFeedbackResponse,
 } from "@workspace/api-zod";
-import { db, marketRateFeedbackCasesTable } from "@workspace/db";
-import { marketRates } from "../lib/market-rates";
+import { analyticsDatasetAdjustmentTable, db, marketRateFeedbackCasesTable } from "@workspace/db";
+import { marketRateIdentity, marketRates } from "../lib/market-rates";
 import { ObjectNotFoundError, ObjectStorageService } from "../lib/objectStorage";
 
 const router: IRouter = Router();
@@ -197,8 +197,11 @@ router.post("/market-value-lease-rates/feedback", async (req, res): Promise<void
 
   limit.count++;
   rateLimits.set(key, limit);
+  const identity = await marketRateIdentity(row.id);
   const [saved] = await db.insert(marketRateFeedbackCasesTable).values({
     recordId: row.id,
+    recordKey: identity.recordKey,
+    sourceImportId: identity.sourceImportId,
     aircraft: {
       vintage: row.vintage,
       manufacturer: row.manufacturer,
@@ -224,14 +227,42 @@ router.patch("/market-value-lease-rates/feedback/:id", async (req, res): Promise
     res.status(400).json({ error: "Provide a valid approval or rejection decision." });
     return;
   }
-  const [reviewed] = await db.update(marketRateFeedbackCasesTable).set({
-    status: body.data.decision === "approve" ? "approved" : "rejected",
-    reviewNote: body.data.reviewNote?.trim() || null,
-    reviewedAt: new Date(),
-  }).where(and(
-    eq(marketRateFeedbackCasesTable.id, params.data.id),
-    eq(marketRateFeedbackCasesTable.status, "pending"),
-  )).returning();
+  const reviewed = await db.transaction(async (tx) => {
+    const [updated] = await tx.update(marketRateFeedbackCasesTable).set({
+      status: body.data.decision === "approve" ? "approved" : "rejected",
+      reviewNote: body.data.reviewNote?.trim() || null,
+      reviewedAt: new Date(),
+    }).where(and(
+      eq(marketRateFeedbackCasesTable.id, params.data.id),
+      eq(marketRateFeedbackCasesTable.status, "pending"),
+    )).returning();
+    if (!updated) return null;
+    if (updated.status === "approved" && updated.recordKey) {
+      const now = new Date();
+      for (const [field, value] of Object.entries(updated.proposedValues)) {
+        if (value === undefined) continue;
+        await tx.update(analyticsDatasetAdjustmentTable)
+          .set({ status: "superseded", supersededAt: now })
+          .where(and(
+            eq(analyticsDatasetAdjustmentTable.module, "market-value-lease-rates"),
+            eq(analyticsDatasetAdjustmentTable.recordKey, updated.recordKey),
+            eq(analyticsDatasetAdjustmentTable.field, field),
+            eq(analyticsDatasetAdjustmentTable.status, "active"),
+          ));
+        await tx.insert(analyticsDatasetAdjustmentTable).values({
+          module: "market-value-lease-rates",
+          recordKey: updated.recordKey,
+          field,
+          value,
+          caseType: "market_rate_feedback",
+          caseId: updated.id,
+          baseImportId: updated.sourceImportId ?? null,
+          status: "active",
+        });
+      }
+    }
+    return updated;
+  });
   if (!reviewed) {
     const [existing] = await db.select({ id: marketRateFeedbackCasesTable.id })
       .from(marketRateFeedbackCasesTable)

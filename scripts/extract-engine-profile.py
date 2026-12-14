@@ -1,11 +1,12 @@
 """Read only ENGINE_PROFILE and its referenced strings from the master workbook."""
 import gzip
 import json
+import os
 from pathlib import Path
 import xml.etree.ElementTree as ET
 import zipfile
 
-SOURCE = Path("attached_assets/MASTER_DATABASE_1795046063303.xlsx")
+SOURCE = Path(os.environ.get("ANALYTICS_SOURCE_PATH", "attached_assets/MASTER_DATABASE_1795046063303.xlsx"))
 TARGET = Path("generated-artifacts/engine-profile.json.gz")
 SHEET = "ENGINE_PROFILE"
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"

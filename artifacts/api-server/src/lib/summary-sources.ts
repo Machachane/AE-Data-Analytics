@@ -1,8 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
-import { asc, eq } from "drizzle-orm";
-import { db, summaryCountryBindingsTable } from "@workspace/db";
+import { pool } from "@workspace/db";
 import { GetDeliveriesResponse, GetOrdersResponse, type SummaryOptions, type GetSummaryRecordsQueryParams } from "@workspace/api-zod";
 import { registrySnapshotForSummary } from "./registry";
 import { emissionsSnapshotForSummary } from "./emissions";
@@ -22,7 +21,7 @@ interface Countries {
   countries: { id: string; name: string }[];
 }
 let loading: { key: string; promise: ReturnType<typeof load> } | undefined;
-async function load() {
+async function load(releaseKey: string) {
   const [fleet, emissions, finance, risk, deliveryData, orderData, countryMapRelease] = await Promise.all([
     registrySnapshotForSummary(), emissionsSnapshotForSummary(), financialSnapshotForSummary(), jurisdictionRisk(),
     activeDeliveries(), activeOrders(), activeAnalyticsRelease("summary-country-map"),
@@ -37,17 +36,22 @@ async function load() {
     (async (): Promise<Countries> => {
       if (countryMapRelease) {
         const metadata = releaseMetadata<Omit<Countries, "rows">>(countryMapRelease);
-        const [registryRelease, rows] = await Promise.all([
+        const [registryRelease, result] = await Promise.all([
           activeAnalyticsRelease("aircraft-registry"),
-          db.select().from(summaryCountryBindingsTable)
-            .where(eq(summaryCountryBindingsTable.importId, countryMapRelease.id))
-            .orderBy(asc(summaryCountryBindingsTable.sourceOrdinal)),
+          pool.query<unknown[]>({
+            text: `SELECT country_index, registry_import_id
+                   FROM summary_country_bindings
+                   WHERE import_id = $1
+                   ORDER BY source_ordinal ASC`,
+            values: [countryMapRelease.id],
+            rowMode: "array",
+          }),
         ]);
-        if (!registryRelease || rows.length !== metadata.registryRows ||
-            rows.some((row) => row.registryImportId !== registryRelease.id)) {
+        if (!registryRelease || result.rows.length !== metadata.registryRows ||
+            result.rows.some((row) => (row[1] as number) !== registryRelease.id)) {
           throw new Error("Summary country map does not match the active registry release");
         }
-        return { ...metadata, version: 1, rows: rows.map((row) => row.countryIndex) };
+        return { ...metadata, version: 1, rows: result.rows.map((row) => row[0] as number) };
       }
       const file = await new ObjectStorageService().getObjectEntityFile("/objects/analytics/summary-countries.json.gz");
       const [bytes] = await file.download();
@@ -61,7 +65,7 @@ async function load() {
       countries.rows.some(id => !Number.isInteger(id) || id < 0 || id >= countries.labels.length)) {
     throw new Error("Summary country binding does not match the current fleet snapshot; regenerate it before serving combined results");
   }
-  return { fleet, emissions, finance, risk, deliveries, orders, countries };
+  return { releaseKey, fleet, emissions, finance, risk, deliveries, orders, countries };
 }
 export async function summarySources() {
   const releases = await Promise.all([
@@ -70,7 +74,7 @@ export async function summarySources() {
   ].map(activeAnalyticsRelease));
   const key = releases.map((release) => release?.id ?? "snapshot").join(":");
   if (!loading || loading.key !== key) {
-    const promise = load().catch((error) => { if (loading?.key === key) loading = undefined; throw error; });
+    const promise = load(key).catch((error) => { if (loading?.key === key) loading = undefined; throw error; });
     loading = { key, promise };
   }
   return loading.promise;

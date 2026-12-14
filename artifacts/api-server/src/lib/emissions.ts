@@ -1,7 +1,6 @@
 import { gunzip } from "node:zlib";
 import { promisify } from "node:util";
-import { asc, eq } from "drizzle-orm";
-import { db, emissionsObservationsTable } from "@workspace/db";
+import { pool } from "@workspace/db";
 import { GetEmissionsRecordsQueryParams, type EmissionsDashboard, type EmissionsOptions, type EmissionsRecord } from "@workspace/api-zod";
 import { activeAnalyticsRelease, dimensionId, dimensionIndexMaps, metadataDimensions, releaseMetadata } from "./analytics-data";
 import { ObjectStorageService } from "./objectStorage";
@@ -32,19 +31,26 @@ async function snapshot(): Promise<Snapshot> {
         const metadata = releaseMetadata<{ version: number; dimensions: string[][] }>(release);
         const dimensions = metadataDimensions(metadata, 6);
         const indexes = dimensionIndexMaps(dimensions);
-        const rows = await db.select().from(emissionsObservationsTable)
-          .where(eq(emissionsObservationsTable.importId, release.id))
-          .orderBy(asc(emissionsObservationsTable.sourceOrdinal));
+        const result = await pool.query<unknown[]>({
+          text: `SELECT source_month::text, msn, icao, engine, operator_group, airline,
+                        flight_hours, flight_cycles, co2_kg, per_ask, per_rpk, per_rtk
+                 FROM emissions_observations
+                 WHERE import_id = $1
+                 ORDER BY source_ordinal ASC`,
+          values: [release.id],
+          rowMode: "array",
+        });
         return {
           version: metadata.version, source: release.sourceName, sheet: release.sourceSheet ?? "", dimensions,
-          rows: rows.map((row) => [
-            dimensionId(indexes, 0, row.sourceMonth), dimensionId(indexes, 1, row.msn),
-            dimensionId(indexes, 2, row.icao), dimensionId(indexes, 3, row.engine),
-            dimensionId(indexes, 4, row.operatorGroup), dimensionId(indexes, 5, row.airline),
-            row.flightHours, row.flightCycles, row.co2Kg, row.perAsk, row.perRpk, row.perRtk,
+          rows: result.rows.map((row) => [
+            dimensionId(indexes, 0, row[0] as string), dimensionId(indexes, 1, row[1] as string),
+            dimensionId(indexes, 2, row[2] as string), dimensionId(indexes, 3, row[3] as string),
+            dimensionId(indexes, 4, row[4] as string), dimensionId(indexes, 5, row[5] as string),
+            row[6] as number | null, row[7] as number | null, row[8] as number | null,
+            row[9] as number | null, row[10] as number | null, row[11] as number | null,
           ]) as Row[],
         };
-      })() };
+      })().catch((error) => { if (activeLoading?.id === release.id) activeLoading = undefined; throw error; }) };
     }
     return activeLoading.promise;
   }

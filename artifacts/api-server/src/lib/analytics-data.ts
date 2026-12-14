@@ -63,25 +63,54 @@ export function dimensionId(indexes: Map<string, number>[], column: number, valu
   return id;
 }
 
-async function activeOrdersOrDeliveries(module: "orders" | "deliveries") {
+type OrdersOrDeliveriesRelease = {
+  importId: number;
+  source: string;
+  sheet: string;
+  minDate: string | null;
+  maxDate: string | null;
+  rows: Array<{
+    id: number;
+    customer: string;
+    country: string;
+    region: string;
+    model: string;
+    engine: string;
+    date: string;
+    quantity: number;
+    manufacturer: string;
+  }>;
+};
+const ordersDeliveriesCache = new Map<"orders" | "deliveries", { id: number; promise: Promise<OrdersOrDeliveriesRelease> }>();
+
+async function activeOrdersOrDeliveries(module: "orders" | "deliveries"): Promise<OrdersOrDeliveriesRelease | null> {
   const release = await activeAnalyticsRelease(module);
   if (!release) return null;
-  const rows = module === "orders"
-    ? await db.select().from(orderRecordsTable).where(eq(orderRecordsTable.importId, release.id)).orderBy(asc(orderRecordsTable.sourceOrdinal))
-    : await db.select().from(deliveryRecordsTable).where(eq(deliveryRecordsTable.importId, release.id)).orderBy(asc(deliveryRecordsTable.sourceOrdinal));
-  const metadata = releaseMetadata<{ source?: string; sheet?: string; minDate?: string; maxDate?: string }>(release);
-  return {
-    importId: release.id,
-    source: metadata.source ?? release.sourceName,
-    sheet: metadata.sheet ?? release.sourceSheet ?? "",
-    minDate: metadata.minDate ?? null,
-    maxDate: metadata.maxDate ?? null,
-    rows: rows.map((row) => ({
-      id: row.sourceOrdinal + 1, customer: row.customer, country: row.country,
-      region: row.region, model: row.model, engine: row.engine, date: row.eventDate,
-      quantity: row.quantity, manufacturer: row.manufacturer,
-    })),
-  };
+  const cached = ordersDeliveriesCache.get(module);
+  if (cached?.id === release.id) return cached.promise;
+  const promise = (async (): Promise<OrdersOrDeliveriesRelease> => {
+    const rows = module === "orders"
+      ? await db.select().from(orderRecordsTable).where(eq(orderRecordsTable.importId, release.id)).orderBy(asc(orderRecordsTable.sourceOrdinal))
+      : await db.select().from(deliveryRecordsTable).where(eq(deliveryRecordsTable.importId, release.id)).orderBy(asc(deliveryRecordsTable.sourceOrdinal));
+    const metadata = releaseMetadata<{ source?: string; sheet?: string; minDate?: string; maxDate?: string }>(release);
+    return {
+      importId: release.id,
+      source: metadata.source ?? release.sourceName,
+      sheet: metadata.sheet ?? release.sourceSheet ?? "",
+      minDate: metadata.minDate ?? null,
+      maxDate: metadata.maxDate ?? null,
+      rows: rows.map((row) => ({
+        id: row.sourceOrdinal + 1, customer: row.customer, country: row.country,
+        region: row.region, model: row.model, engine: row.engine, date: row.eventDate,
+        quantity: row.quantity, manufacturer: row.manufacturer,
+      })),
+    };
+  })().catch((error) => {
+    if (ordersDeliveriesCache.get(module)?.id === release.id) ordersDeliveriesCache.delete(module);
+    throw error;
+  });
+  ordersDeliveriesCache.set(module, { id: release.id, promise });
+  return promise;
 }
 
 export const activeDeliveries = () => activeOrdersOrDeliveries("deliveries");

@@ -6,8 +6,7 @@ import {
   type AirlineFinancialOptions, type AirlineFinancialDashboard, type AirlineFinancialAnalytics, type AirlineFinancialRatioStatement, type AirlineFinancialRatios, type AirlineFinancialRecord,
   type AirlineFinancialRecords, type AirlineFinancialStatement, type AirlineStatementChoice,
 } from "@workspace/api-zod";
-import { asc, eq } from "drizzle-orm";
-import { airlineFinancialMetricsTable, db } from "@workspace/db";
+import { pool } from "@workspace/db";
 import { activeAnalyticsRelease, dimensionId, dimensionIndexMaps, metadataDimensions, releaseMetadata } from "./analytics-data";
 import { calculateFinancialRatios, type SourceFinancialStatement } from "./airline-financial-ratios";
 import { buildFinancialAnalytics, matchesFinancialAnalyticsSelection } from "./airline-financial-analytics";
@@ -49,25 +48,32 @@ async function state(): Promise<State> {
         const metadata = releaseMetadata<{ version: number; dimensions: string[][]; notes?: string[] }>(release);
         const dimensions = metadataDimensions(metadata, 14);
         const indexes = dimensionIndexMaps(dimensions);
-        const sourceRows = await db.select().from(airlineFinancialMetricsTable)
-          .where(eq(airlineFinancialMetricsTable.importId, release.id))
-          .orderBy(asc(airlineFinancialMetricsTable.sourceOrdinal));
+        const result = await pool.query<unknown[]>({
+          text: `SELECT metric, category, airline, financial_year, reporting_period, fiscal_year_end,
+                        currency, status, reporting_scope, ifrs_adoption, in_administration,
+                        source_date::text, metric_id, category_id, amount, source_excel_row
+                 FROM airline_financial_metrics
+                 WHERE import_id = $1
+                 ORDER BY source_ordinal ASC`,
+          values: [release.id],
+          rowMode: "array",
+        });
         const s: Snapshot = {
           version: metadata.version, source: release.sourceName, sheet: release.sourceSheet ?? "",
           dimensions, notes: metadata.notes ?? [],
-          rows: sourceRows.map((row) => [
-            dimensionId(indexes, 0, row.metric), dimensionId(indexes, 1, row.category),
-            dimensionId(indexes, 2, row.airline), dimensionId(indexes, 3, row.financialYear),
-            dimensionId(indexes, 4, row.reportingPeriod), dimensionId(indexes, 5, row.fiscalYearEnd),
-            dimensionId(indexes, 6, row.currency), dimensionId(indexes, 7, row.status),
-            dimensionId(indexes, 8, row.reportingScope), dimensionId(indexes, 9, row.ifrsAdoption),
-            dimensionId(indexes, 10, row.inAdministration), dimensionId(indexes, 11, row.sourceDate ?? ""),
-            dimensionId(indexes, 12, row.metricId), dimensionId(indexes, 13, row.categoryId),
-            row.amount, row.sourceExcelRow,
+          rows: result.rows.map((row) => [
+            dimensionId(indexes, 0, row[0] as string), dimensionId(indexes, 1, row[1] as string),
+            dimensionId(indexes, 2, row[2] as string), dimensionId(indexes, 3, row[3] as string),
+            dimensionId(indexes, 4, row[4] as string), dimensionId(indexes, 5, row[5] as string),
+            dimensionId(indexes, 6, row[6] as string), dimensionId(indexes, 7, row[7] as string),
+            dimensionId(indexes, 8, row[8] as string), dimensionId(indexes, 9, row[9] as string),
+            dimensionId(indexes, 10, row[10] as string), dimensionId(indexes, 11, (row[11] as string | null) ?? ""),
+            dimensionId(indexes, 12, row[12] as string), dimensionId(indexes, 13, row[13] as string),
+            row[14] as number | null, row[15] as number,
           ]),
         };
         return buildState(s);
-      })() };
+      })().catch((error) => { if (activeLoading?.id === release.id) activeLoading = undefined; throw error; }) };
     }
     return activeLoading.promise;
   }

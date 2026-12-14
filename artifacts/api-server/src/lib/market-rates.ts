@@ -49,7 +49,7 @@ export async function marketRates(): Promise<MarketRatesDataset> {
         if (result.sheet !== "MARKET_VALUE_LEASE_RATES" || !result.rows.length) throw new Error("Invalid database market-rate release");
         identityById = new Map(records.map((row) => [row.sourceRowId, row.sourceRecordKey]));
         return result;
-      })() };
+      })().catch((error) => { if (activeLoading?.id === release.id) activeLoading = undefined; throw error; }) };
     }
     snapshot = await activeLoading.promise;
   } else {

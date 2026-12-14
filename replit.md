@@ -9,6 +9,8 @@ An aviation analytics platform replicating the user's Power BI dashboard across 
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
+- `pnpm --filter @workspace/scripts exec tsx ../artifacts/api-server/src/scripts/import-analytics-data.ts --as-of=YYYY-MM-DD [--extract] [--modules=...] [--master=...] [--fleet=...] [--mla=...] [--borrower=...] [--analyses=...]` — stage, validate, archive originals in private App Storage, and atomically publish monthly datasets into PostgreSQL
+- `pnpm --filter @workspace/scripts exec tsx ../artifacts/api-server/src/scripts/import-analytics-data.ts --reimport-id=<importId>` — verify SHA-256 of an archived source file in private App Storage, re-extract, and re-publish that release
 - Required env: `DATABASE_URL` — Postgres connection string
 
 ## Stack
@@ -36,6 +38,7 @@ _Populate as you build — short repo map plus pointers to the source-of-truth f
 - Market/lease chart bounds are source extrema across selected vintages, not averages: MIN(lease low)/MAX(lease high), and MIN/MAX(market value). Each chart is ordered by its lower bound descending to match Power BI.
 - The market/lease screenshot uses a transparent lower-bound offset plus an upper-bound-length bar (axis endpoint is their sum). Preserve that original layout with an explicit disclosure, and offer a true lower-to-upper interval view rather than silently changing the replica.
 - Preserve and flag reversed lease-rate bounds from the source instead of swapping or discarding them. Vintage is an aircraft vintage, not a reporting year.
+- Monthly analytics data is stored in typed PostgreSQL tables (`analytics_dataset_imports`, `active_analytics_dataset_releases`, `analytics_dataset_import_issues`, `analytics_dataset_adjustments`, and one typed table set per source module). Only the active release's rows remain queryable; superseded rows are pruned after atomic pointer switch, while original uploaded files remain archived privately in App Storage with SHA-256 hashes for audit and re-import. API loaders read the active PostgreSQL release and fall back to existing App Storage / JSON snapshots if no release is published yet (e.g., before the first production import after Publish). Approved registry corrections and market-rate feedback bind to stable `record_key` hashes so they survive monthly refreshes.
 
 ## Product
 

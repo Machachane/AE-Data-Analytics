@@ -15,6 +15,7 @@ import { financialDashboard, financialOptions, financialRecords } from "./airlin
 import { engineProfile } from "./engine-profile";
 import { jurisdictionRisk } from "./jurisdiction-risk";
 import { marketRates } from "./market-rates";
+import { activeDeliveries, activeOrders } from "./analytics-data";
 
 export const MODULES = ["summary", "deliveries", "orders", "aircraft-utilisation", "aviation-finance",
   "airline-financials", "market-value-lease-rates", "emissions", "aircraft-registry", "engine-profile", "jurisdiction-risk"] as const;
@@ -45,10 +46,14 @@ let deliveryData: ReturnType<typeof GetDeliveriesResponse.parse> | undefined;
 let orderData: ReturnType<typeof GetOrdersResponse.parse> | undefined;
 async function rawDataset(module: Module): Promise<{ rows: Row[]; notes?: string[]; [k: string]: unknown }> {
   if (module === "deliveries") {
+    const active = await activeDeliveries();
+    if (active) return GetDeliveriesResponse.parse(active);
     deliveryData ??= GetDeliveriesResponse.parse(JSON.parse(await readFile(new URL("../data/deliveries.json", import.meta.url), "utf8")));
     return deliveryData;
   }
   if (module === "orders") {
+    const active = await activeOrders();
+    if (active) return GetOrdersResponse.parse(active);
     orderData ??= GetOrdersResponse.parse(JSON.parse(await readFile(new URL("../data/orders.json", import.meta.url), "utf8")));
     return orderData;
   }

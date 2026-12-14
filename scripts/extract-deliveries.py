@@ -2,6 +2,7 @@
 import datetime
 import argparse
 import json
+import os
 from pathlib import Path
 import xml.etree.ElementTree as ET
 import zipfile
@@ -16,7 +17,7 @@ columns = (
     if is_orders else
     {"country": "B", "region": "E", "model": "F", "engine": "H", "date": "I", "quantity": "J", "manufacturer": "K"}
 )
-SOURCE = Path("attached_assets/MASTER_DATABASE_1795046063303.xlsx")
+SOURCE = Path(os.environ.get("ANALYTICS_SOURCE_PATH", "attached_assets/MASTER_DATABASE_1795046063303.xlsx"))
 DESTINATION = Path("artifacts/api-server/data") / ("orders.json" if is_orders else "deliveries.json")
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"

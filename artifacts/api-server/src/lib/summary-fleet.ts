@@ -10,7 +10,7 @@ function put<T>(m: Map<string, T>, k: string, v: T, limit: number) {
 }
 export function selectedFleet(s: SummarySources, q: SummaryQuery): Selection {
   const { from, to } = range(q), country = countrySelection(s, q);
-  const key = JSON.stringify([from, to, country, q.airline && norm(q.airline), q.manufacturer && norm(q.manufacturer), q.aircraftModel && norm(q.aircraftModel)]);
+  const key = JSON.stringify([s.releaseKey, from, to, country, q.airline && norm(q.airline), q.manufacturer && norm(q.manufacturer), q.aircraftModel && norm(q.aircraftModel)]);
   const hit = selections.get(key); if (hit) return hit;
   const { fleet: f, countries: c } = s;
   const lookups = [[5, q.airline], [0, q.manufacturer], [1, q.aircraftModel]] as const;
@@ -48,7 +48,7 @@ const sortColumns = { msn: 4, registration: 3, model: 1, operator: 5, owner: 6, 
 export async function orderedSummaryFleet(q: SummaryQuery) {
   const s = await summarySources(), selection = selectedFleet(s, q), sort = q.sort || "lastUpdate", search = norm(q.search || "");
   const { from, to } = range(q);
-  const key = JSON.stringify([from, to, q.country && norm(q.country), q.airline && norm(q.airline),
+  const key = JSON.stringify([s.releaseKey, from, to, q.country && norm(q.country), q.airline && norm(q.airline),
     q.manufacturer && norm(q.manufacturer), q.aircraftModel && norm(q.aircraftModel), sort, q.direction || "desc", search]);
   let indices = windows.get(key);
   if (!indices) {

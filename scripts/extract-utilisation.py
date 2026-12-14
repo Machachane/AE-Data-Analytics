@@ -4,9 +4,10 @@ import datetime
 import gzip
 import json
 import math
+import os
 from pathlib import Path
 
-SOURCE = Path("attached_assets/AIRCRAFT_REGISTRY_FLEET_DATA_FINAL_1794422133761.csv")
+SOURCE = Path(os.environ.get("ANALYTICS_SOURCE_PATH", "attached_assets/AIRCRAFT_REGISTRY_FLEET_DATA_FINAL_1794422133761.csv"))
 TARGET = Path("generated-artifacts/fleet-utilisation.json.gz")
 DIMENSIONS = ["OPERATOR", "AIRCRAFT_MODEL", "MANUFACTURER_SERIAL_NUMBER", "AIRCRAFT_MANUFACTURER", "ENGINE_MASTER_SERIES"]
 MEASURES = ["MONTHLY_HOURS_TTL", "AVG_FC_LTT", "HRS_PER_CYCLE", "AVG_FH_LTM", "AVG_FC_LTM"]

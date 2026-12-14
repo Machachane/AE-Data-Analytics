@@ -33,7 +33,7 @@ export async function jurisdictionRisk(): Promise<JurisdictionRiskDataset> {
           throw new Error("Invalid jurisdiction map geography");
         }
         return data;
-      })() };
+      })().catch((error) => { if (activeLoading?.id === release.id) activeLoading = undefined; throw error; }) };
     }
     return activeLoading.promise;
   }

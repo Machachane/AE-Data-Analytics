@@ -29,7 +29,7 @@ export async function engineProfile(): Promise<EngineProfileDataset> {
           })),
         });
         return data;
-      })() };
+      })().catch((error) => { if (activeLoading?.id === release.id) activeLoading = undefined; throw error; }) };
     }
     return activeLoading.promise;
   }

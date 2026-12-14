@@ -2,8 +2,7 @@ import { gunzip } from "node:zlib";
 import { promisify } from "node:util";
 import { createHash } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
-import { asc } from "drizzle-orm";
-import { db, registryCorrectionCasesTable, registryObservationsTable } from "@workspace/db";
+import { db, pool, registryCorrectionCasesTable } from "@workspace/db";
 import { GetRegistryRecordsQueryParams, type RegistryDashboard, type RegistryOptions, type RegistryRecord } from "@workspace/api-zod";
 import { activeAnalyticsRelease, dimensionId, dimensionIndexMaps, metadataDimensions, releaseMetadata } from "./analytics-data";
 import { ObjectStorageService } from "./objectStorage";
@@ -35,25 +34,35 @@ async function snapshot(): Promise<Snapshot> {
         const metadata = releaseMetadata<{ version: number; dimensions: string[][] }>(release);
         const dimensions = metadataDimensions(metadata, 14);
         const indexes = dimensionIndexMaps(dimensions);
-        const rows = await db.select().from(registryObservationsTable)
-          .where(eq(registryObservationsTable.importId, release.id))
-          .orderBy(asc(registryObservationsTable.sourceOrdinal));
+        const result = await pool.query<unknown[]>({
+          text: `SELECT manufacturer, model, aircraft_type, registration, msn, operator, owner,
+                        first_flight::text, engine_manufacturer, engine_family, engine_model,
+                        last_update::text, unique_id, manufactured_year, hours_ltm, cycles_ltm,
+                        ratio, registry_entry_ordinal, operator_icao, registry_entry_key
+                 FROM registry_observations
+                 WHERE import_id = $1
+                 ORDER BY source_ordinal ASC`,
+          values: [release.id],
+          rowMode: "array",
+        });
         const entryKeys = new Map<number, string>();
-        const encoded = rows.map((row) => {
-          entryKeys.set(row.registryEntryOrdinal, row.registryEntryKey);
+        const encoded = result.rows.map((row) => {
+          const entryOrdinal = row[17] as number;
+          entryKeys.set(entryOrdinal, row[19] as string);
           return [
-            dimensionId(indexes, 0, row.manufacturer), dimensionId(indexes, 1, row.model),
-            dimensionId(indexes, 2, row.aircraftType), dimensionId(indexes, 3, row.registration),
-            dimensionId(indexes, 4, row.msn), dimensionId(indexes, 5, row.operator),
-            dimensionId(indexes, 6, row.owner), dimensionId(indexes, 7, row.firstFlight ?? ""),
-            dimensionId(indexes, 8, row.engineManufacturer), dimensionId(indexes, 9, row.engineFamily),
-            dimensionId(indexes, 10, row.engineModel), dimensionId(indexes, 11, row.lastUpdate),
-            dimensionId(indexes, 12, row.uniqueId), row.manufacturedYear, row.hoursLtm, row.cyclesLtm,
-            row.ratio, row.registryEntryOrdinal, dimensionId(indexes, 13, row.operatorIcao),
+            dimensionId(indexes, 0, row[0] as string), dimensionId(indexes, 1, row[1] as string),
+            dimensionId(indexes, 2, row[2] as string), dimensionId(indexes, 3, row[3] as string),
+            dimensionId(indexes, 4, row[4] as string), dimensionId(indexes, 5, row[5] as string),
+            dimensionId(indexes, 6, row[6] as string), dimensionId(indexes, 7, (row[7] as string | null) ?? ""),
+            dimensionId(indexes, 8, row[8] as string), dimensionId(indexes, 9, row[9] as string),
+            dimensionId(indexes, 10, row[10] as string), dimensionId(indexes, 11, row[11] as string),
+            dimensionId(indexes, 12, row[12] as string), row[13] as number | null,
+            row[14] as number | null, row[15] as number | null, row[16] as number | null,
+            entryOrdinal, dimensionId(indexes, 13, row[18] as string),
           ];
         }) as Row[];
         return { version: metadata.version, source: release.sourceName, dimensions, rows: encoded, entryKeys };
-      })() };
+      })().catch((error) => { if (activeLoading?.id === release.id) activeLoading = undefined; throw error; }) };
     }
     return activeLoading.promise;
   }

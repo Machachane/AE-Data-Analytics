@@ -5,6 +5,7 @@ import datetime
 import gzip
 import hashlib
 import json
+import os
 import urllib.request
 from pathlib import Path
 
@@ -50,7 +51,7 @@ def country_id(label):
 labels, codes, indexes, rows = [], [], {}, []
 signature = json.dumps([registry["dimensions"], [r[:13] for r in registry["rows"]]], ensure_ascii=False, separators=(",", ":"))
 fingerprint = hashlib.sha256(signature.encode()).hexdigest()
-with open("attached_assets/AIRCRAFT_REGISTRY_FLEET_DATA_FINAL_1794422133761.csv", encoding="cp1252", newline="") as f:
+with open(os.environ.get("ANALYTICS_SOURCE_PATH", "attached_assets/AIRCRAFT_REGISTRY_FLEET_DATA_FINAL_1794422133761.csv"), encoding="cp1252", newline="") as f:
     for i, raw in enumerate(csv.DictReader(f)):
         r = registry["rows"][i]
         for col, field in [(0, "AIRCRAFT_MANUFACTURER"), (1, "AIRCRAFT_MODEL"), (3, "AIRCRAFT_REG_NUMBER"), (4, "MANUFACTURER_SERIAL_NUMBER"), (5, "OPERATOR")]:

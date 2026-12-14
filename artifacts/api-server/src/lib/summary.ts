@@ -95,8 +95,10 @@ function emissionIntensities(s: SummarySources, q: SummaryQuery, fleetIndices: n
   return { intensities, emissionsRows };
 }
 export async function summaryDashboard(q: SummaryQuery): Promise<SummaryDashboard> {
-  const key = summaryKey(q), cached = cache.get(key); if (cached) return cached;
-  const s = await summarySources(), fleet = selectedFleet(s, q), country = countrySelection(s, q);
+  const s = await summarySources();
+  const key = `${s.releaseKey}:${summaryKey(q)}`, cached = cache.get(key);
+  if (cached) return cached;
+  const fleet = selectedFleet(s, q), country = countrySelection(s, q);
   const data: SummaryDashboard = {
     ...range(q), kpis: fleet.kpis, ...volumes(s, q), ...financials(s, q),
     ...emissionIntensities(s, q, fleet.indices), registryEntries: fleet.latest.length, rankingLimit: 250,

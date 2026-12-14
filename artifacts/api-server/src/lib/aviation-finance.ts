@@ -64,7 +64,7 @@ async function snapshot(): Promise<FinanceSource> {
           throw new Error("Incomplete database aviation-finance release");
         }
         return data;
-      })() };
+      })().catch((error) => { if (activeLoading?.id === release.id) activeLoading = undefined; throw error; }) };
     }
     return activeLoading.promise;
   }
