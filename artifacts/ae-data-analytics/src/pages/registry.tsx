@@ -92,7 +92,7 @@ export default function RegistryPage() {
     ["Total Manufacturers", data ? nf(data.manufacturers) : "", data ? String(data.manufacturers) : "", "kpi-manufacturers"],
     ["Total Owners", data ? nf(data.owners) : "", data ? String(data.owners) : "", "kpi-owners"],
     ["Total Flight Hours (LTM)", data ? compact(data.totalHoursLtm) : "", data ? `${data.totalHoursLtm.toLocaleString("en-US", { maximumFractionDigits: 6 })} (latest month snapshot${options?.to ? `: ${monthYear(options.to)}` : ""})` : "", "kpi-hours"],
-    ["Total Flight Cycles (LTM)", data ? compact(data.totalCyclesLtm) : "", data ? `${data.totalCyclesLtm.toLocaleString("en-US", { maximumFractionDigits: 6 })} (sum of all matching monthly source rows)` : "", "kpi-cycles"],
+    ["Total Flight Cycles (LTM)", data ? compact(data.totalCyclesLtm) : "", data ? `${data.totalCyclesLtm.toLocaleString("en-US", { maximumFractionDigits: 6 })} (latest month snapshot${options?.to ? `: ${monthYear(options.to)}` : ""})` : "", "kpi-cycles"],
     ["Avg FH/FC Ratio (LTT)", data ? (data.avgRatio == null ? "" : data.avgRatio.toFixed(2)) : "", data?.avgRatio != null ? String(data.avgRatio) : "No ratio in view", "kpi-ratio"],
   ];
   const GKPIS: [string, string, string, string][] = [
