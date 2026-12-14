@@ -277,7 +277,7 @@ export async function registryExport(q: Filters) {
     yield fields.join(",") + "\r\n";
     for (const i of indices) {
       const raw = record(s, i);
-      const row = Object.assign(raw, overrides.get(raw.id));
+      const row = Object.assign(raw, overrides.get(stableEntryKey(s, s.rows[i])) ?? overrides.get(raw.id));
       yield fields.map(k => {
         const value = row[k];
         let v = value === null ? "" : String(value);

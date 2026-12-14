@@ -15,14 +15,28 @@ DIMENSIONS = ["AIRCRAFT_MANUFACTURER", "AIRCRAFT_MODEL", "AIRCRAFT_VARIANT", "AI
 MEASURES = ["MANUFACTURED_YEAR", "FLIGHT_HOURS (LTM)", "FLIGHT_CYCLES (LTM)", "HRS_PER_CYCLE"]
 dimensions, indexes, rows = [[] for _ in range(14)], [{} for _ in range(14)], []
 
+EXCEL_EPOCH = datetime.date(1899, 12, 30)
+
+def parse_first_flight_date(text):
+    if not text or text.casefold() == "unknown":
+        return ""
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d/%m/%Y %H:%M"):
+        try:
+            return datetime.datetime.strptime(text, fmt).date().isoformat()
+        except ValueError:
+            pass
+    if text.isdigit() and 1 <= int(text) <= 80000:
+        return (EXCEL_EPOCH + datetime.timedelta(days=int(text))).isoformat()
+    raise ValueError(f"Unsupported FIRST_FLIGHT_DATE value: {text!r}")
+
 def encode(i, text):
     # Owner identity matches the reference's case-insensitive/trailing-ASCII-space
     # semantics. Leading whitespace and non-ASCII whitespace remain significant.
     text = text.rstrip(" ") if i == 6 else " ".join(text.split())
     if i == 11:
         text = datetime.datetime.strptime(text, "%d/%m/%Y").date().isoformat()
-    if i == 7 and text:
-        datetime.date.fromisoformat(text)
+    if i == 7:
+        text = parse_first_flight_date(text)
     key = text.casefold()
     if key not in indexes[i]:
         indexes[i][key] = len(dimensions[i])
