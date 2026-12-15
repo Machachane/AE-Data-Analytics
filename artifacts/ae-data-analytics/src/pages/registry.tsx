@@ -33,6 +33,7 @@ const LABEL: Record<Key, string> = { manufacturer: "Manufacturer", model: "Model
 const KEYS = Object.keys(LABEL) as Key[];
 const k2 = (n: number) => (Math.abs(n) >= 1e9 ? `${(n / 1e9).toFixed(2)}bn` : Math.abs(n) >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : Math.abs(n) >= 1e3 ? `${(n / 1e3).toFixed(2)}K` : n.toFixed(2));
 const compact = (n: number) => (Math.abs(n) >= 1e9 ? `${(n / 1e9).toFixed(2)}bn` : Math.abs(n) >= 1e6 ? `${Math.round(n / 1e6)}M` : Math.abs(n) >= 1e3 ? `${Math.round(n / 1e3)}K` : String(n));
+const fixed2 = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const monthYear = (iso: string) => { const d = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso); return isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" }); };
 
 function setMeta(attr: string, key: string, content: string) {
@@ -91,8 +92,8 @@ export default function RegistryPage() {
     ["Total Models", data ? nf(data.models) : "", data ? String(data.models) : "", "kpi-models"],
     ["Total Manufacturers", data ? nf(data.manufacturers) : "", data ? String(data.manufacturers) : "", "kpi-manufacturers"],
     ["Total Owners", data ? nf(data.owners) : "", data ? String(data.owners) : "", "kpi-owners"],
-    ["Total Flight Hours (LTM)", data ? compact(data.totalHoursLtm) : "", data ? `${data.totalHoursLtm.toLocaleString("en-US", { maximumFractionDigits: 6 })} (latest month snapshot${options?.to ? `: ${monthYear(options.to)}` : ""})` : "", "kpi-hours"],
-    ["Total Flight Cycles (LTM)", data ? compact(data.totalCyclesLtm) : "", data ? `${data.totalCyclesLtm.toLocaleString("en-US", { maximumFractionDigits: 6 })} (latest month snapshot${options?.to ? `: ${monthYear(options.to)}` : ""})` : "", "kpi-cycles"],
+    ["Total Flight Hours (LTM)", data ? fixed2(data.totalHoursLtm) : "", data ? `${data.totalHoursLtm.toLocaleString("en-US", { maximumFractionDigits: 6 })} (latest month snapshot${options?.to ? `: ${monthYear(options.to)}` : ""})` : "", "kpi-hours"],
+    ["Total Flight Cycles (LTM)", data ? fixed2(data.totalCyclesLtm) : "", data ? `${data.totalCyclesLtm.toLocaleString("en-US", { maximumFractionDigits: 6 })} (latest month snapshot${options?.to ? `: ${monthYear(options.to)}` : ""})` : "", "kpi-cycles"],
     ["Avg FH/FC Ratio (LTT)", data ? (data.avgRatio == null ? "" : data.avgRatio.toFixed(2)) : "", data?.avgRatio != null ? String(data.avgRatio) : "No ratio in view", "kpi-ratio"],
   ];
   const GKPIS: [string, string, string, string][] = [
