@@ -104,7 +104,7 @@ export async function registryOptions(): Promise<RegistryOptions> {
     manufacturers: sorted(0), models: sorted(1), aircraftTypes: sorted(2), registrations: sorted(3),
     msns: sorted(4), operators: sorted(5), owners: sorted(6),
     notes: [
-      "Imported AIRCRAFT_REGISTRY_FLEET_DATA_FINAL snapshot, December 2025–October 2026; not a live registry. All source months contribute to the reference headline measures.",
+      "Imported AIRCRAFT_REGISTRY_FLEET_DATA_FINAL snapshot, December 2025–October 2026; not a live registry. LTM hours and cycles use the latest available month snapshot.",
       "Total aircraft means distinct manufacturer serial number (MSN), including one blank category, not UNIQUE_ID or table row count. Airline, model and manufacturer counts also include the source blank category.",
       "Model filters use AIRCRAFT_MODEL (ICAO codes); Aircraft Type uses the more detailed AIRCRAFT_VARIANT. They are separate source fields.",
       "Total Flight Hours (LTM) and Total Flight Cycles (LTM) sum their respective source fields across matching rows from the latest available source month snapshot only. Avg FH/FC Ratio (LTT) averages nonblank HRS_PER_CYCLE values, rather than dividing the totals.",
