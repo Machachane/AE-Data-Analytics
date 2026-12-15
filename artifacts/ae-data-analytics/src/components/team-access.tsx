@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getTeamSession, loginTeam, logoutTeam, type TeamSession } from "@workspace/api-client-react";
-import { ArrowLeft, ArrowRight, Loader2, LogOut, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2, LogOut } from "lucide-react";
 import { useLocation } from "wouter";
 import { TeamLogin } from "@/components/team-login";
 import { ExternalShortcuts, MemberDashboardShortcut } from "@/components/external-shortcuts";
@@ -139,9 +139,6 @@ export function TeamAccess({ children }: { children: ReactNode }) {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-l border-white/20 pl-5">
             <span className="whitespace-nowrap text-base font-semibold tracking-tight text-white sm:text-lg">
               Data Analytics
-            </span>
-            <span className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-normal text-muted-foreground">
-              <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Team access
             </span>
           </div>
         </div>
