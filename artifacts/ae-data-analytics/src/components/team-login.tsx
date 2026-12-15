@@ -72,7 +72,6 @@ export function TeamLogin({ onSubmit, pending, error }: TeamLoginProps) {
       {/* Form panel */}
       <section className="flex flex-1 items-center justify-center px-5 py-12 sm:px-10">
         <div className="w-full max-w-[400px] animate-in fade-in slide-in-from-bottom-2 duration-500">
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[hsl(178_50%_55%)]">Team access</p>
           <h1 className="mt-3 text-[26px] font-semibold tracking-tight text-[hsl(205_30%_96%)]">Sign in to your workspace</h1>
           <p className="mt-2 text-sm text-[hsl(205_18%_64%)]">Use the shared team credentials to continue.</p>
 
