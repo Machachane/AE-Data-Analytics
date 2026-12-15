@@ -155,15 +155,17 @@ export function FinanceTable({ rows, year, loading }: { rows: SummaryFinance[]; 
       onExport={rows.length ? () => downloadText("summary-financials.csv", toCsv(["Category", "Presentation amount", "Source amount", "Financial Year", "IFRS16/ASC842 Adoption", "Source rows"], rows.map((r) => [r.category, r.amount, r.rawAmount, r.financialYear, r.ifrs, r.rows]))) : undefined}>
       {loading ? <Loading /> : !rows.length ? <Empty text="No financial lines for this airline and year." /> : (
         <div className="thin-scroll max-h-[230px] overflow-y-auto overflow-x-hidden text-[11px]">
-          <div className="sticky top-0 grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,0.8fr)] gap-x-1 border-b border-foreground/30 bg-card py-0.5 font-semibold"><span>Financials</span><span className="break-words text-right leading-tight">Amount</span><span className="break-words leading-tight">FY</span><span className="break-all leading-tight">IFRS16/ ASC842</span></div>
+          <div className="sticky top-0 grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(38px,0.45fr)_minmax(0,1.2fr)] gap-x-1 border-b border-foreground/30 bg-card py-0.5 font-semibold">
+            <span className="truncate whitespace-nowrap">Financials</span><span className="truncate whitespace-nowrap text-right">Amount</span><span className="truncate whitespace-nowrap">FY</span><span className="truncate whitespace-nowrap">IFRS16/ ASC842</span>
+          </div>
           {rows.map((r) => {
             const flipped = r.amount != null && r.rawAmount != null && r.amount !== r.rawAmount;
             return (
-              <div key={r.category} className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,0.8fr)] gap-x-1 py-[1px] hover:bg-primary/10" data-testid={`row-finance-${r.category}`}>
-                <span className="break-words leading-tight">{r.category}</span>
+              <div key={r.category} className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(38px,0.45fr)_minmax(0,1.2fr)] items-center gap-x-1 py-[1px] hover:bg-primary/10" data-testid={`row-finance-${r.category}`}>
+                <span title={r.category} className="truncate whitespace-nowrap">{r.category}</span>
                 <span title={`Presentation ${fmtFull(r.amount)}; source ${fmtFull(r.rawAmount)} USD (source scale)${flipped ? ". Presentation sign applied; source value unchanged." : ""}. ${r.rows} lines.`}
-                  className={`cursor-help break-all text-right tnum ${r.amount != null && r.amount < 0 ? "text-[#ff6b6b]" : "text-[#1fd18b]"}`}>{fmt2(r.amount)}</span>
-                <span className="break-words">{r.financialYear}</span><span className="break-words">{r.ifrs || "\u2014"}</span>
+                  className={`cursor-help truncate whitespace-nowrap text-right tnum ${r.amount != null && r.amount < 0 ? "text-[#ff6b6b]" : "text-[#1fd18b]"}`}>{fmt2(r.amount)}</span>
+                <span title={r.financialYear} className="truncate whitespace-nowrap">{r.financialYear}</span><span title={r.ifrs || "\u2014"} className="truncate whitespace-nowrap">{r.ifrs || "\u2014"}</span>
               </div>
             );
           })}
