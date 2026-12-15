@@ -113,8 +113,8 @@ export default function SummaryPage() {
     { id: "airlines", l: "Total Airlines", v: fmtInt(k?.airlines), tip: "Distinct fleet operators in the filtered snapshot months." },
     { id: "aircraft", l: "Total Aircraft", v: fmtInt(k?.aircraft), tip: "Distinct MSNs in the filtered fleet snapshot." },
     { id: "models", l: "Total Models", v: fmtInt(k?.models), tip: "Distinct fleet ICAO aircraft models." },
-    { id: "hours", l: "Total Flight Hours (LTM)", v: fmtCompact(k?.hoursLtm), tip: `Sum of LTM hours over ${fmtInt(k?.sourceRows)} source rows across all selected months: ${fmtFull(k?.hoursLtm)}` },
-    { id: "cycles", l: "Total Flight Cycles (LTM)", v: fmtCompact(k?.cyclesLtm), tip: `Sum of LTM cycles across all selected months: ${fmtFull(k?.cyclesLtm)}` },
+    { id: "hours", l: "Total Flight Hours (LTM)", v: fmtCompact(k?.hoursLtm), tip: `Sum of LTM hours from the latest matching source-month snapshot only: ${fmtFull(k?.hoursLtm)}` },
+    { id: "cycles", l: "Total Flight Cycles (LTM)", v: fmtCompact(k?.cyclesLtm), tip: `Sum of LTM cycles from the latest matching source-month snapshot only: ${fmtFull(k?.cyclesLtm)}` },
     { id: "ratio", l: "Avg FH/FC Ratio (LTM)", v: fmt2(k?.avgRatio), tip: `Average source FH/FC ratio: ${fmtFull(k?.avgRatio)}` },
   ];
 

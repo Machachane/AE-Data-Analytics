@@ -19,13 +19,19 @@ export function selectedFleet(s: SummarySources, q: SummaryQuery): Selection {
   const countries = c.codes.map(code => !country || code === country);
   const ids = [new Set<number>(), new Set<number>(), new Set<number>()];
   const indices: number[] = [], latest = new Map<string, number>();
-  let hours = 0, cycles = 0, ratios = 0, hc = 0, cc = 0, rc = 0;
+  let hours = 0, cycles = 0, ratios = 0, hc = 0, cc = 0, rc = 0, latestMonth = "";
   for (let i = 0; i < f.rows.length; i++) {
     const r = f.rows[i];
     if (!months[r[11] as number] || !countries[c.rows[i]] || tests.some(([col, id]) => r[col] !== id)) continue;
     indices.push(i); ids[0].add(r[5] as number); ids[1].add(r[4] as number); ids[2].add(r[1] as number);
-    if (r[14] !== null) { hours += r[14]; hc++; }
-    if (r[15] !== null) { cycles += r[15]; cc++; }
+    const month = f.dimensions[11][r[11] as number];
+    if (month > latestMonth) {
+      latestMonth = month; hours = 0; cycles = 0; hc = 0; cc = 0;
+    }
+    if (month === latestMonth) {
+      if (r[14] !== null) { hours += r[14]; hc++; }
+      if (r[15] !== null) { cycles += r[15]; cc++; }
+    }
     if (r[16] !== null) { ratios += r[16]; rc++; }
     const k = `${r[17]}/${c.rows[i]}`, previous = latest.get(k);
     if (previous === undefined || f.dimensions[11][r[11] as number] > fleetText(s, previous, 11)) latest.set(k, i);
