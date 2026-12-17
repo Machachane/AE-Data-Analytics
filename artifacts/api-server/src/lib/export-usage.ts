@@ -25,7 +25,6 @@ export function currentExportMonth(date = new Date()) {
   if (!year || !month) throw new Error("Could not determine the current export month");
   return `${year}-${month}-01`;
 }
-
 export async function consumeExportRows(username: string, tableKey: ExportTableKey, requestedRows: number) {
   const month = currentExportMonth();
   return db.transaction(async (tx) => {
@@ -55,10 +54,4 @@ export async function consumeExportRows(username: string, tableKey: ExportTableK
     }
     return { month, allowedRows, used, remaining: MONTHLY_EXPORT_ROW_LIMIT - used };
   });
-}
-
-export async function exportUsageFor(username: string, month = currentExportMonth()) {
-  return db.select({ table: exportUsageTable.tableKey, used: exportUsageTable.rowsUsed })
-    .from(exportUsageTable)
-    .where(and(eq(exportUsageTable.username, username), eq(exportUsageTable.month, month)));
 }

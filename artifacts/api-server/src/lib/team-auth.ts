@@ -16,7 +16,6 @@ export function credentialVersion() {
   if (!password || !secret) throw new Error("Team authentication is not configured");
   return createHmac("sha256", secret).update(password).digest("hex");
 }
-
 export function credentialsMatch(username: string, password: string) {
   const expected = process.env.TEAM_LOGIN_PASSWORD;
   if (!expected || username.trim().toLowerCase() !== TEAM_USERNAME) return false;
@@ -84,13 +83,4 @@ export async function requireTeamSession(req: Request, res: Response, next: Next
     req.log.error({ category: "team_auth_unavailable" }, "Team authentication unavailable");
     res.status(503).json({ error: "Sign-in is temporarily unavailable. Please try again shortly." });
   }
-}
-
-export function requireAdmin(req: Request, res: Response, next: NextFunction) {
-  const session = res.locals.authenticatedSession as AuthenticatedSession | undefined;
-  if (session?.role !== "admin") {
-    res.status(403).json({ error: "Administrator access is required." });
-    return;
-  }
-  next();
 }

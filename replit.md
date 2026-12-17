@@ -63,7 +63,7 @@ _Populate as you build — short repo map plus pointers to the source-of-truth f
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Do not add in-platform admin pages or user-management features. Individual accounts are provisioned outside the dashboard; exports require an individual account so usage is attributed to a username.
 
 ## Gotchas
 
