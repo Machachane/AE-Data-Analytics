@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { AlertTriangle, ArrowRight, Loader2, Lock, ShieldCheck, User } from "lucide-react";
+import { AlertTriangle, ArrowRight, BarChart3, Loader2, Lock, User } from "lucide-react";
 
 interface TeamLoginProps {
   onSubmit: (username: string, password: string) => void;
@@ -60,12 +60,12 @@ export function TeamLogin({ onSubmit, pending, error }: TeamLoginProps) {
             Data Analytics
           </h2>
           <p className="mt-3 max-w-[38ch] text-sm leading-relaxed text-[hsl(205_18%_64%)]">
-            Private aviation intelligence workspace for the Airline Economics+ team.
+            Aviation market data and insights from Airline Economics+.
           </p>
         </div>
 
         <p className="relative mt-10 hidden font-mono text-[10px] uppercase tracking-[0.2em] text-[hsl(205_15%_50%)] lg:block">
-          Airline Economics+ &middot; Restricted
+          Airline Economics+ &middot; Data Analytics
         </p>
       </aside>
 
@@ -73,7 +73,7 @@ export function TeamLogin({ onSubmit, pending, error }: TeamLoginProps) {
       <section className="flex flex-1 items-center justify-center px-5 py-12 sm:px-10">
         <div className="w-full max-w-[400px] animate-in fade-in slide-in-from-bottom-2 duration-500">
           <h1 className="mt-3 text-[26px] font-semibold tracking-tight text-[hsl(205_30%_96%)]">Sign in to your workspace</h1>
-          <p className="mt-2 text-sm text-[hsl(205_18%_64%)]">Sign in with your assigned username and password.</p>
+          <p className="mt-2 text-sm text-[hsl(205_18%_64%)]">Enter your username and password to continue.</p>
 
           <form onSubmit={handleSubmit} className="mt-9 space-y-5" noValidate={false} aria-busy={pending}>
             <div className="space-y-2">
@@ -147,8 +147,8 @@ export function TeamLogin({ onSubmit, pending, error }: TeamLoginProps) {
           </form>
 
           <div className="mt-10 flex items-center gap-2 border-t border-[hsl(207_35%_18%)] pt-5 text-[11px] text-[hsl(205_15%_52%)]">
-            <ShieldCheck className="h-3.5 w-3.5 text-[hsl(178_45%_48%)]" aria-hidden />
-            <span className="font-mono uppercase tracking-[0.16em]">Authorised team use only</span>
+            <BarChart3 className="h-3.5 w-3.5 text-[hsl(178_45%_48%)]" aria-hidden />
+            <span className="font-mono uppercase tracking-[0.16em]">Aviation analytics</span>
           </div>
         </div>
       </section>

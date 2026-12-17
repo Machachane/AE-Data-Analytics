@@ -125,10 +125,10 @@ export function TeamAccess({ children }: { children: ReactNode }) {
     } finally { setPending(false); }
   };
 
-  if (checking) return <main className="flex min-h-screen items-center justify-center gap-2 bg-background text-muted-foreground" role="status"><Loader2 className="h-5 w-5 animate-spin" /> Checking team access…</main>;
+  if (checking) return <main className="flex min-h-screen items-center justify-center gap-2 bg-background text-muted-foreground" role="status"><Loader2 className="h-5 w-5 animate-spin" /> Verifying your sign-in…</main>;
   if (checkError) return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6 text-center">
-      <h1 className="text-lg font-semibold">Team access is temporarily unavailable</h1>
+      <h1 className="text-lg font-semibold">Sign-in is temporarily unavailable</h1>
       <p className="text-sm text-muted-foreground">We couldn’t verify your session. Please try again.</p>
       <button onClick={() => { setChecking(true); void refresh(); }} className="rounded-md bg-primary px-4 py-2 text-primary-foreground">Try again</button>
     </main>
