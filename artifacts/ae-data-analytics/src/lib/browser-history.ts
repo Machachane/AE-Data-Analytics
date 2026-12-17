@@ -3,15 +3,19 @@ import { useEffect, useRef, useState } from "react";
 const NAV_STATE_KEY = "__aeNavigationEntry";
 const FILTER_STATE_KEY = "__aeDashboardFilterSnapshot";
 const SESSION_HISTORY_KEY = "ae-browser-history-v1";
+const FILTER_SESSION_KEY = "ae-filter-history-session-v1";
 const HISTORY_PUSH_EVENT = "ae-browser-history-push";
+const HISTORY_RESET_EVENT = "ae-browser-history-reset";
 const MAX_TRACKED_ENTRIES = 500;
 let fallbackId = 0;
+let fallbackFilterSessionId: string | null = null;
 
 type NavigationEntry = { id: string; path: string };
 type NavigationTracker = {
   entries: NavigationEntry[];
   index: number;
   currentPath: string;
+  suppressBrowserBack?: boolean;
 };
 type NavigationMeta = NavigationEntry;
 export type FilterHistorySnapshot = { module: string; filters: unknown; scopes?: Record<string, unknown> };
@@ -32,6 +36,42 @@ function asRecord(value: unknown): Record<string, unknown> {
     : {};
 }
 
+export function getFilterHistorySessionId() {
+  try {
+    const stored = sessionStorage.getItem(FILTER_SESSION_KEY);
+    if (stored) return stored;
+    const id = createId();
+    sessionStorage.setItem(FILTER_SESSION_KEY, id);
+    fallbackFilterSessionId = id;
+    return id;
+  } catch {
+    fallbackFilterSessionId ??= createId();
+    return fallbackFilterSessionId;
+  }
+}
+
+/** Invalidate history snapshots and filter URLs at a sign-in/sign-out boundary. */
+export function resetFilterHistoryForAuthBoundary() {
+  const sessionId = createId();
+  fallbackFilterSessionId = sessionId;
+  try { sessionStorage.setItem(FILTER_SESSION_KEY, sessionId); } catch { /* In-memory state still resets. */ }
+
+  try {
+    const state = asRecord(window.history.state);
+    delete state[FILTER_STATE_KEY];
+    const url = new URL(window.location.href);
+    url.searchParams.delete("assistantFilters");
+    window.history.replaceState(state, "", url.pathname + url.search + url.hash);
+  } catch {
+    // The next authenticated page mount also starts with a fresh controller.
+  }
+}
+
+export function resetBrowserNavigationHistory() {
+  try { sessionStorage.removeItem(SESSION_HISTORY_KEY); } catch { /* The in-memory tracker still resets. */ }
+  window.dispatchEvent(new Event(HISTORY_RESET_EVENT));
+}
+
 function readNavigationMeta(state: unknown): NavigationMeta | null {
   const value = asRecord(asRecord(state)[NAV_STATE_KEY]);
   return typeof value.id === "string" && typeof value.path === "string"
@@ -41,13 +81,14 @@ function readNavigationMeta(state: unknown): NavigationMeta | null {
 
 export function readFilterHistorySnapshot(state: unknown = window.history.state): FilterHistorySnapshot | null {
   const value = asRecord(asRecord(state)[FILTER_STATE_KEY]);
-  return typeof value.module === "string" && value.filters && typeof value.filters === "object"
+  return value.sessionId === getFilterHistorySessionId()
+    && typeof value.module === "string" && value.filters && typeof value.filters === "object"
     ? { module: value.module, filters: value.filters, scopes: asRecord(value.scopes) }
     : null;
 }
 
 function currentAppPath() {
-  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const base = import.meta.env?.BASE_URL?.replace(/\/$/, "") ?? "";
   const pathname = window.location.pathname;
   const route = base && pathname.startsWith(base)
     ? pathname.slice(base.length)
@@ -65,7 +106,7 @@ function writeHistoryEntry(module: string, snapshot: ScopedFilterSnapshot, push:
   const nextState = {
     ...oldState,
     [NAV_STATE_KEY]: meta,
-    [FILTER_STATE_KEY]: snapshot,
+    [FILTER_STATE_KEY]: { ...snapshot, sessionId: getFilterHistorySessionId() },
   };
   const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
 
@@ -186,10 +227,10 @@ export function useFilterHistoryScope<T>(
 }
 
 function loadTracker(current: NavigationMeta): NavigationTracker {
-  let stored: { entries?: NavigationEntry[]; index?: number } | null = null;
+  let stored: { entries?: NavigationEntry[]; index?: number; suppressBrowserBack?: boolean } | null = null;
   try {
     const raw = sessionStorage.getItem(SESSION_HISTORY_KEY);
-    stored = raw ? JSON.parse(raw) as { entries?: NavigationEntry[]; index?: number } : null;
+    stored = raw ? JSON.parse(raw) as { entries?: NavigationEntry[]; index?: number; suppressBrowserBack?: boolean } : null;
   } catch {
     stored = null;
   }
@@ -206,14 +247,14 @@ function loadTracker(current: NavigationMeta): NavigationTracker {
 
   if (currentIndex >= 0) {
     savedEntries[currentIndex] = current;
-    return { entries: savedEntries, index: currentIndex, currentPath: current.path };
+    return { entries: savedEntries, index: currentIndex, currentPath: current.path, suppressBrowserBack: stored?.suppressBrowserBack };
   }
 
   const priorEntries = savedEntries.length
     ? savedEntries.slice(0, savedIndex + 1)
     : [];
   const entries = [...priorEntries, current].slice(-MAX_TRACKED_ENTRIES);
-  return { entries, index: entries.length - 1, currentPath: current.path };
+  return { entries, index: entries.length - 1, currentPath: current.path, suppressBrowserBack: stored?.suppressBrowserBack };
 }
 
 function saveTracker(tracker: NavigationTracker) {
@@ -221,6 +262,7 @@ function saveTracker(tracker: NavigationTracker) {
     sessionStorage.setItem(SESSION_HISTORY_KEY, JSON.stringify({
       entries: tracker.entries,
       index: tracker.index,
+      suppressBrowserBack: tracker.suppressBrowserBack ?? false,
     }));
   } catch {
     // Session history remains functional for the current page if storage is unavailable.
@@ -229,7 +271,7 @@ function saveTracker(tracker: NavigationTracker) {
 
 function getAvailability(tracker: NavigationTracker) {
   return {
-    canGoBack: tracker.index > 0 || window.history.length > 1,
+    canGoBack: tracker.index > 0 || (!tracker.suppressBrowserBack && window.history.length > 1),
     canGoForward: tracker.index >= 0 && tracker.index < tracker.entries.length - 1,
   };
 }
@@ -287,6 +329,20 @@ export function useBrowserNavigation(location: string) {
         addEntry(detail);
       }
     };
+    const onHistoryReset = () => {
+      const path = currentAppPath();
+      const meta = { id: createId(), path };
+      const state = asRecord(window.history.state);
+      window.history.replaceState(
+        { ...state, [NAV_STATE_KEY]: meta },
+        "",
+        `${window.location.pathname}${window.location.search}${window.location.hash}`,
+      );
+      const resetTracker: NavigationTracker = { entries: [meta], index: 0, currentPath: path, suppressBrowserBack: true };
+      trackerRef.current = resetTracker;
+      saveTracker(resetTracker);
+      setAvailability(getAvailability(resetTracker));
+    };
     const onPopState = (event: PopStateEvent) => {
       const meta = readNavigationMeta(event.state);
       if (meta) {
@@ -312,9 +368,11 @@ export function useBrowserNavigation(location: string) {
     };
 
     window.addEventListener(HISTORY_PUSH_EVENT, onHistoryPush);
+    window.addEventListener(HISTORY_RESET_EVENT, onHistoryReset);
     window.addEventListener("popstate", onPopState);
     return () => {
       window.removeEventListener(HISTORY_PUSH_EVENT, onHistoryPush);
+      window.removeEventListener(HISTORY_RESET_EVENT, onHistoryReset);
       window.removeEventListener("popstate", onPopState);
     };
   }, []);

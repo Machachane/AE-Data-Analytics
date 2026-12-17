@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Loader2, LogOut } from "lucide-react";
 import { useLocation } from "wouter";
 import { TeamLogin } from "@/components/team-login";
 import { ExternalShortcuts, MemberDashboardShortcut } from "@/components/external-shortcuts";
-import { useBrowserNavigation } from "@/lib/browser-history";
+import { resetBrowserNavigationHistory, resetFilterHistoryForAuthBoundary, useBrowserNavigation } from "@/lib/browser-history";
 
 function errorMessage(error: unknown, fallback: string) {
   const typed = error as { status?: number; data?: { error?: unknown } };
@@ -14,7 +14,7 @@ function errorMessage(error: unknown, fallback: string) {
 
 export function TeamAccess({ children }: { children: ReactNode }) {
   const client = useQueryClient();
-  const [location] = useLocation();
+  const [location, navigate] = useLocation();
   const { canGoBack, canGoForward } = useBrowserNavigation(location);
   const [session, setSession] = useState<TeamSession | null>(null);
   const sessionRef = useRef(session);
@@ -32,6 +32,8 @@ export function TeamAccess({ children }: { children: ReactNode }) {
       sessionStorage.removeItem("ae-assistant-chat-v1");
       sessionStorage.removeItem("ae-assistant-open");
     } catch { /* Browser storage may be disabled. */ }
+    resetFilterHistoryForAuthBoundary();
+    resetBrowserNavigationHistory();
   }, [client]);
 
   const refresh = useCallback(async () => {
@@ -59,6 +61,7 @@ export function TeamAccess({ children }: { children: ReactNode }) {
     const expired = () => {
       if (!sessionRef.current?.authenticated) return;
       revision.current++;
+      navigate("/");
       setSession({ authenticated: false });
       clearPrivateData();
       setError("Your session has ended. Please sign in again.");
@@ -73,7 +76,7 @@ export function TeamAccess({ children }: { children: ReactNode }) {
       window.removeEventListener("ae-auth-expired", expired);
       window.removeEventListener("storage", storage);
     };
-  }, [refresh, clearPrivateData]);
+  }, [refresh, clearPrivateData, navigate]);
 
   useEffect(() => {
     if (!session?.authenticated || !session.expiresAt) return;
@@ -95,6 +98,7 @@ export function TeamAccess({ children }: { children: ReactNode }) {
     try {
       const next = await loginTeam({ username, password });
       revision.current++;
+      navigate("/");
       clearPrivateData();
       setSession(next);
       setCheckError(false);
@@ -112,6 +116,7 @@ export function TeamAccess({ children }: { children: ReactNode }) {
     try {
       await logoutTeam();
       revision.current++;
+      navigate("/");
       setSession({ authenticated: false });
       clearPrivateData();
       notifyOtherTabs();
