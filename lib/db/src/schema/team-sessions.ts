@@ -5,6 +5,8 @@ import { z } from "zod/v4";
 export const teamSessionsTable = pgTable("team_sessions", {
   tokenHash: text("token_hash").primaryKey(),
   credentialVersion: text("credential_version").notNull(),
+  username: text("username").notNull().default("team"),
+  role: text("role").notNull().default("admin"),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 }, (table) => [index("team_sessions_expiry_idx").on(table.expiresAt)]);
 

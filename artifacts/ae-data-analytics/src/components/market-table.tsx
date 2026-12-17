@@ -3,7 +3,8 @@ import type { MarketRateRecord } from "@workspace/api-client-react";
 import { AlertTriangle, ArrowDown, ArrowUp, Download, PencilLine, Search } from "lucide-react";
 import { Link } from "wouter";
 import { Skeleton } from "@/components/ui/skeleton";
-import { downloadCSV, MAX_TABLE_EXPORT_ROWS, nf } from "@/lib/deliveries";
+import { MAX_TABLE_EXPORT_ROWS, nf } from "@/lib/deliveries";
+import { downloadQuotaCSV } from "@/lib/export-quota";
 import { f2, isReversed } from "@/lib/market-rates";
 import { MarketRateFeedbackDialog } from "@/components/market-rate-feedback-dialog";
 
@@ -39,7 +40,7 @@ export function MarketTable({ rows, loading }: { rows: MarketRateRecord[]; loadi
     });
   }, [rows, search, sort]);
   const openFeedback = (row: MarketRateRecord) => setSelected(row);
-  const csv = () => downloadCSV("market-value-lease-rates-filtered.csv", view.map((r) => ({ vintage: r.vintage, manufacturer: r.manufacturer, aircraft_type: r.aircraftType, aircraft_role: r.aircraftRole, aircraft_market_group: r.marketGroup, family: r.family, icao_code_1: r.icao1, icao_code_2: r.icao2, lease_rate_high_usd_m: r.leaseRateHigh ?? "", lease_rate_low_usd_m: r.leaseRateLow ?? "", market_value_usd_m: r.marketValue ?? "", technology: r.technology, reversed_lease_bounds: isReversed(r) ? "yes" : "" })), MAX_TABLE_EXPORT_ROWS);
+  const csv = () => void downloadQuotaCSV("valuation-records", "market-value-lease-rates-filtered.csv", view.map((r) => ({ vintage: r.vintage, manufacturer: r.manufacturer, aircraft_type: r.aircraftType, aircraft_role: r.aircraftRole, aircraft_market_group: r.marketGroup, family: r.family, icao_code_1: r.icao1, icao_code_2: r.icao2, lease_rate_high_usd_m: r.leaseRateHigh ?? "", lease_rate_low_usd_m: r.leaseRateLow ?? "", market_value_usd_m: r.marketValue ?? "", technology: r.technology, reversed_lease_bounds: isReversed(r) ? "yes" : "" })), MAX_TABLE_EXPORT_ROWS);
   return (
     <section className="panel flex min-w-0 flex-col rounded-[3px] bg-card">
       <div className="flex items-center gap-2 px-2 pb-1 pt-1.5">

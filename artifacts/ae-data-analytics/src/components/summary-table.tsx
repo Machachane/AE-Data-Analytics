@@ -104,6 +104,12 @@ export function SummaryTable({ filters, enabled, interval }: { filters: GetSumma
     setExp({ busy: true, err: null });
     try {
       const res = await fetch(getExportSummaryUrl(base), { credentials: "include" });
+      if (res.status === 429) {
+        const detail = await res.json() as { error?: string };
+        window.alert(detail.error || "You have reached your monthly export limit for this table.");
+        setExp({ busy: false, err: null });
+        return;
+      }
       if (!res.ok) throw new Error(`Server responded ${res.status}`);
       const blob = await res.blob();
       const a = document.createElement("a");

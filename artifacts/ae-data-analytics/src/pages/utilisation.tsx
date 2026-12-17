@@ -14,6 +14,7 @@ import { DisclaimerText, DISCLAIMER_TITLE } from "@/components/disclaimer-text";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SingleSelect } from "@/components/single-select";
 import { downloadCSV, fmtDate, fullMonth, MAX_TABLE_EXPORT_ROWS, monthRange, nf } from "@/lib/deliveries";
+import { downloadQuotaCSV } from "@/lib/export-quota";
 
 const MODULES = ["Summary", "Aircraft Registry", "Aircraft Utilisation", "Aviation Finance", "Airline Financials", "Market Value / Lease Rates", "Emissions", "Orders", "Deliveries", "Engine Profile", "Jurisdiction Risk"];
 const NAV: Record<string, string> = { Summary: "/summary", "Jurisdiction Risk": "/jurisdiction-risk", "Engine Profile": "/engine-profile", Deliveries: "/deliveries", Orders: "/orders", "Aviation Finance": "/aviation-finance", "Airline Financials": "/airline-financials", "Market Value / Lease Rates": "/market-value-lease-rates", Emissions: "/emissions", "Aircraft Registry": "/aircraft-registry" };
@@ -439,7 +440,7 @@ function AnalysisTable({ rows }: { rows: UtilisationAnalysis[] }) {
             <input aria-label="Search analysis models" data-testid={`${idPrefix}input-analysis-search`} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search models" className="w-40 bg-transparent text-[12px] outline-none" />
           </div>
           <span className="mr-auto text-[11px] text-muted-foreground tnum">{nf(view.length)} models</span>
-          <CsvBtn name={`${idPrefix}analysis`} title="Download up to 1,000 matching rows as CSV" onClick={() => downloadCSV("fh-fc-analysis.csv", view.map((r) => ({ model: r.model, label: modelLabel(r.model), aircraft: r.aircraft, total_fh: r.totalHours, avg_monthly_fh: r.avgMonthlyHours, avg_monthly_fc_ltt: r.avgMonthlyCycles, avg_fh_ltm_month: r.avgLtmHours, avg_fc_ltm_month: r.avgLtmCycles, fh_fc_ratio_ltt: r.avgRatio })), MAX_TABLE_EXPORT_ROWS)} />
+          <CsvBtn name={`${idPrefix}analysis`} title="Download remaining monthly rows as CSV" onClick={() => void downloadQuotaCSV("aircraft-utilisation-model", "fh-fc-analysis.csv", view.map((r) => ({ model: r.model, label: modelLabel(r.model), aircraft: r.aircraft, total_fh: r.totalHours, avg_monthly_fh: r.avgMonthlyHours, avg_monthly_fc_ltt: r.avgMonthlyCycles, avg_fh_ltm_month: r.avgLtmHours, avg_fc_ltm_month: r.avgLtmCycles, fh_fc_ratio_ltt: r.avgRatio })), MAX_TABLE_EXPORT_ROWS)} />
         </div>
         <div className="thin-scroll max-h-[55vh] overflow-auto rounded-[3px] border border-border">
           <table className="w-full table-fixed text-[11.5px]">

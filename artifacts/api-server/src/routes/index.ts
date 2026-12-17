@@ -17,6 +17,8 @@ import assistantRouter from "./assistant";
 import feedbackRouter from "./feedback";
 import dashboardReportsRouter from "./dashboard-reports";
 import teamAuthRouter from "./team-auth";
+import managedUsersRouter from "./managed-users";
+import exportUsageRouter from "./export-usage";
 import { requireTeamSession, sameOriginWrite } from "../lib/team-auth";
 
 const router: IRouter = Router();
@@ -25,6 +27,8 @@ router.use(healthRouter);
 router.use(sameOriginWrite);
 router.use(teamAuthRouter);
 router.use(requireTeamSession);
+router.use(managedUsersRouter);
+router.use(exportUsageRouter);
 router.use(deliveriesRouter);
 router.use(ordersRouter);
 router.use(utilisationRouter);

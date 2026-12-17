@@ -3,7 +3,8 @@ import { useGetEmissionsRecords, getGetEmissionsRecordsQueryKey, getGetEmissions
 import type { EmissionsRecord, GetEmissionsParams, GetEmissionsRecordsParams, GetEmissionsRecordsSort } from "@workspace/api-client-react";
 import { AlertTriangle, ArrowDown, ArrowUp, Download, Loader2, Search, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { downloadCSV, MAX_TABLE_EXPORT_ROWS, nf } from "@/lib/deliveries";
+import { MAX_TABLE_EXPORT_ROWS, nf } from "@/lib/deliveries";
+import { downloadQuotaCSV } from "@/lib/export-quota";
 
 const ROW = 24;
 const PAGE = 200;
@@ -91,7 +92,7 @@ export function EmissionsTable({ filters, enabled, interval }: { filters: GetEmi
       const response = await fetch(getGetEmissionsRecordsUrl(params), { credentials: "include" });
       if (!response.ok) throw new Error(`Server responded ${response.status}`);
       const result = await response.json() as { rows: EmissionsRecord[] };
-      downloadCSV("emissions-records.csv", result.rows.map((r) => ({
+      await downloadQuotaCSV("emissions-records", "emissions-records.csv", result.rows.map((r) => ({
         msn: r.msn, aircraft_icao: r.icao, airline: r.airline, operator_group: r.operatorGroup,
         engine_model: r.engine, wtw_co2_kgco2e: r.co2, wtw_co2_per_ask_gco2e: r.perAsk,
         wtw_co2_per_rpk_gco2e: r.perRpk, wtw_co2_per_rtk_gco2e: r.perRtk, date: r.date,

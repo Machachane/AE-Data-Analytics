@@ -73,7 +73,7 @@ export function TeamLogin({ onSubmit, pending, error }: TeamLoginProps) {
       <section className="flex flex-1 items-center justify-center px-5 py-12 sm:px-10">
         <div className="w-full max-w-[400px] animate-in fade-in slide-in-from-bottom-2 duration-500">
           <h1 className="mt-3 text-[26px] font-semibold tracking-tight text-[hsl(205_30%_96%)]">Sign in to your workspace</h1>
-          <p className="mt-2 text-sm text-[hsl(205_18%_64%)]">Use the shared team credentials to continue.</p>
+          <p className="mt-2 text-sm text-[hsl(205_18%_64%)]">Sign in with your assigned username and password.</p>
 
           <form onSubmit={handleSubmit} className="mt-9 space-y-5" noValidate={false} aria-busy={pending}>
             <div className="space-y-2">

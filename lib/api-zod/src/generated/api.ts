@@ -24,6 +24,7 @@ export const GenerateDashboardReportResponse = zod.unknown()
 export const GetTeamSessionResponse = zod.object({
   "authenticated": zod.boolean(),
   "username": zod.string().optional(),
+  "role": zod.enum(['admin', 'user']).optional(),
   "expiresAt": zod.coerce.date().optional()
 })
 
@@ -42,11 +43,144 @@ export const LoginTeamBody = zod.object({
 export const LoginTeamResponse = zod.object({
   "authenticated": zod.boolean(),
   "username": zod.string().optional(),
+  "role": zod.enum(['admin', 'user']).optional(),
   "expiresAt": zod.coerce.date().optional()
 })
 
 
 export const LogoutTeamResponse = zod.void()
+
+
+export const listManagedUsersResponseMonthRegExp = new RegExp('^\\d{4}-\\d{2}-01$');
+export const listManagedUsersResponseUsersItemExportUsageItemUsedMin = 0;
+
+
+
+export const ListManagedUsersResponse = zod.object({
+  "month": zod.string().regex(listManagedUsersResponseMonthRegExp),
+  "users": zod.array(zod.object({
+  "username": zod.string(),
+  "active": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "exportUsage": zod.array(zod.object({
+  "table": zod.enum(['summary-fleet', 'registry-entries', 'registry-graph', 'aircraft-utilisation-model', 'valuation-records', 'emissions-records', 'orders-records', 'deliveries-records']),
+  "used": zod.number().int().min(listManagedUsersResponseUsersItemExportUsageItemUsedMin),
+  "limit": zod.literal(1000)
+}))
+}))
+})
+
+
+export const createManagedUserBodyUsernameMin = 3;
+export const createManagedUserBodyUsernameMax = 40;
+
+
+export const createManagedUserBodyUsernameRegExp = new RegExp('^[A-Za-z0-9._-]+$');
+export const createManagedUserBodyPasswordMin = 12;
+export const createManagedUserBodyPasswordMax = 200;
+
+
+
+export const CreateManagedUserBody = zod.object({
+  "username": zod.string().min(createManagedUserBodyUsernameMin).max(createManagedUserBodyUsernameMax).regex(createManagedUserBodyUsernameRegExp),
+  "password": zod.string().min(createManagedUserBodyPasswordMin).max(createManagedUserBodyPasswordMax)
+})
+
+export const createManagedUserResponseExportUsageItemUsedMin = 0;
+
+
+
+export const CreateManagedUserResponse = zod.object({
+  "username": zod.string(),
+  "active": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "exportUsage": zod.array(zod.object({
+  "table": zod.enum(['summary-fleet', 'registry-entries', 'registry-graph', 'aircraft-utilisation-model', 'valuation-records', 'emissions-records', 'orders-records', 'deliveries-records']),
+  "used": zod.number().int().min(createManagedUserResponseExportUsageItemUsedMin),
+  "limit": zod.literal(1000)
+}))
+})
+
+
+export const setManagedUserActivePathUsernameMin = 3;
+export const setManagedUserActivePathUsernameMax = 40;
+
+
+
+export const SetManagedUserActiveParams = zod.object({
+  "username": zod.coerce.string().min(setManagedUserActivePathUsernameMin).max(setManagedUserActivePathUsernameMax)
+})
+
+export const SetManagedUserActiveBody = zod.object({
+  "active": zod.boolean()
+})
+
+export const setManagedUserActiveResponseExportUsageItemUsedMin = 0;
+
+
+
+export const SetManagedUserActiveResponse = zod.object({
+  "username": zod.string(),
+  "active": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "exportUsage": zod.array(zod.object({
+  "table": zod.enum(['summary-fleet', 'registry-entries', 'registry-graph', 'aircraft-utilisation-model', 'valuation-records', 'emissions-records', 'orders-records', 'deliveries-records']),
+  "used": zod.number().int().min(setManagedUserActiveResponseExportUsageItemUsedMin),
+  "limit": zod.literal(1000)
+}))
+})
+
+
+export const resetManagedUserPasswordPathUsernameMin = 3;
+export const resetManagedUserPasswordPathUsernameMax = 40;
+
+
+
+export const ResetManagedUserPasswordParams = zod.object({
+  "username": zod.coerce.string().min(resetManagedUserPasswordPathUsernameMin).max(resetManagedUserPasswordPathUsernameMax)
+})
+
+export const resetManagedUserPasswordBodyPasswordMin = 12;
+export const resetManagedUserPasswordBodyPasswordMax = 200;
+
+
+
+export const ResetManagedUserPasswordBody = zod.object({
+  "password": zod.string().min(resetManagedUserPasswordBodyPasswordMin).max(resetManagedUserPasswordBodyPasswordMax)
+})
+
+export const ResetManagedUserPasswordResponse = zod.void()
+
+
+export const consumeExportQuotaBodyRowsMax = 1000;
+
+
+
+export const ConsumeExportQuotaBody = zod.object({
+  "table": zod.enum(['summary-fleet', 'registry-entries', 'registry-graph', 'aircraft-utilisation-model', 'valuation-records', 'emissions-records', 'orders-records', 'deliveries-records']),
+  "rows": zod.number().int().min(1).max(consumeExportQuotaBodyRowsMax)
+})
+
+export const consumeExportQuotaResponseAllowedRowsMin = 0;
+export const consumeExportQuotaResponseAllowedRowsMax = 1000;
+
+export const consumeExportQuotaResponseUsedMin = 0;
+export const consumeExportQuotaResponseUsedMax = 1000;
+
+export const consumeExportQuotaResponseRemainingMin = 0;
+export const consumeExportQuotaResponseRemainingMax = 1000;
+
+export const consumeExportQuotaResponseMonthRegExp = new RegExp('^\\d{4}-\\d{2}-01$');
+
+
+export const ConsumeExportQuotaResponse = zod.object({
+  "table": zod.enum(['summary-fleet', 'registry-entries', 'registry-graph', 'aircraft-utilisation-model', 'valuation-records', 'emissions-records', 'orders-records', 'deliveries-records']),
+  "allowedRows": zod.number().int().min(consumeExportQuotaResponseAllowedRowsMin).max(consumeExportQuotaResponseAllowedRowsMax),
+  "used": zod.number().int().min(consumeExportQuotaResponseUsedMin).max(consumeExportQuotaResponseUsedMax),
+  "remaining": zod.number().int().min(consumeExportQuotaResponseRemainingMin).max(consumeExportQuotaResponseRemainingMax),
+  "limit": zod.literal(1000),
+  "month": zod.string().regex(consumeExportQuotaResponseMonthRegExp)
+})
 
 
 export const submitFeedbackBodyMessageMax = 5000;

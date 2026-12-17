@@ -65,6 +65,87 @@ paths:
         "204": { description: Session revoked }
         "403": { description: Invalid request origin }
         "503": { description: Sign-out temporarily unavailable }
+  /auth/users:
+    get:
+      operationId: listManagedUsers
+      responses:
+        "200":
+          description: User accounts and current-month export usage
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ManagedUserList" }
+        "401": { description: Sign-in required }
+        "403": { description: Administrator access required }
+    post:
+      operationId: createManagedUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ManagedUserInput" }
+      responses:
+        "201":
+          description: User account created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ManagedUser" }
+        "400": { description: Invalid username or password }
+        "401": { description: Sign-in required }
+        "403": { description: Administrator access required }
+        "409": { description: Username already exists }
+  /auth/users/{username}/active:
+    patch:
+      operationId: setManagedUserActive
+      parameters:
+        - { name: username, in: path, required: true, schema: { type: string, minLength: 3, maxLength: 40 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ManagedUserActiveInput" }
+      responses:
+        "200":
+          description: User access updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ManagedUser" }
+        "400": { description: Invalid input }
+        "401": { description: Sign-in required }
+        "403": { description: Administrator access required }
+        "404": { description: User not found }
+  /auth/users/{username}/password:
+    put:
+      operationId: resetManagedUserPassword
+      parameters:
+        - { name: username, in: path, required: true, schema: { type: string, minLength: 3, maxLength: 40 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ManagedUserPasswordInput" }
+      responses:
+        "204": { description: Password changed and existing sessions revoked }
+        "400": { description: Invalid password }
+        "401": { description: Sign-in required }
+        "403": { description: Administrator access required }
+        "404": { description: User not found }
+  /exports/consume:
+    post:
+      operationId: consumeExportQuota
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ExportQuotaInput" }
+      responses:
+        "200":
+          description: Rows authorized for download
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExportQuota" }
+        "400": { description: Invalid table or row count }
+        "401": { description: Sign-in required }
+        "429": { description: Monthly quota is exhausted }
   /feedback:
     post:
       operationId: submitFeedback
@@ -639,7 +720,71 @@ components:
       properties:
         authenticated: { type: boolean }
         username: { type: string }
+        role: { type: string, enum: [admin, user] }
         expiresAt: { type: string, format: date-time }
+    ManagedUserInput:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, minLength: 3, maxLength: 40, pattern: '^[A-Za-z0-9._-]+$' }
+        password: { type: string, minLength: 12, maxLength: 200 }
+    ManagedUserActiveInput:
+      type: object
+      required: [active]
+      properties:
+        active: { type: boolean }
+    ManagedUserPasswordInput:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string, minLength: 12, maxLength: 200 }
+    ManagedUser:
+      type: object
+      required: [username, active, createdAt, exportUsage]
+      properties:
+        username: { type: string }
+        active: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        exportUsage:
+          type: array
+          items: { $ref: "#/components/schemas/ExportUsageItem" }
+    ManagedUserList:
+      type: object
+      required: [month, users]
+      properties:
+        month: { type: string, pattern: '^\d{4}-\d{2}-01$' }
+        users:
+          type: array
+          items: { $ref: "#/components/schemas/ManagedUser" }
+    ExportUsageItem:
+      type: object
+      required: [table, used, limit]
+      properties:
+        table:
+          type: string
+          enum: [summary-fleet, registry-entries, registry-graph, aircraft-utilisation-model, valuation-records, emissions-records, orders-records, deliveries-records]
+        used: { type: integer, minimum: 0 }
+        limit: { type: integer, const: 1000 }
+    ExportQuotaInput:
+      type: object
+      required: [table, rows]
+      properties:
+        table:
+          type: string
+          enum: [summary-fleet, registry-entries, registry-graph, aircraft-utilisation-model, valuation-records, emissions-records, orders-records, deliveries-records]
+        rows: { type: integer, minimum: 1, maximum: 1000 }
+    ExportQuota:
+      type: object
+      required: [table, allowedRows, used, remaining, limit, month]
+      properties:
+        table:
+          type: string
+          enum: [summary-fleet, registry-entries, registry-graph, aircraft-utilisation-model, valuation-records, emissions-records, orders-records, deliveries-records]
+        allowedRows: { type: integer, minimum: 0, maximum: 1000 }
+        used: { type: integer, minimum: 0, maximum: 1000 }
+        remaining: { type: integer, minimum: 0, maximum: 1000 }
+        limit: { type: integer, const: 1000 }
+        month: { type: string, pattern: '^\d{4}-\d{2}-01$' }
     FeedbackInput:
       type: object
       required: [module, message]

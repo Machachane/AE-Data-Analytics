@@ -171,8 +171,15 @@ export function RegistryTable({ filters, enabled, interval, variant = "table" }:
   const exportCsv = async () => {
     setExp({ busy: true, err: null });
     try {
-      const url = getGetRegistryRecordsUrl(base).replace("/records", "/export");
+      const url = new URL(getGetRegistryRecordsUrl(base).replace("/records", "/export"), window.location.origin);
+      if (graphs) url.searchParams.set("exportTable", "registry-graph");
       const res = await fetch(url, { credentials: "include" });
+      if (res.status === 429) {
+        const detail = await res.json() as { error?: string };
+        window.alert(detail.error || "You have reached your monthly export limit for this table.");
+        setExp({ busy: false, err: null });
+        return;
+      }
       if (!res.ok) throw new Error(`Server responded ${res.status}`);
       const blob = await res.blob();
       const a = document.createElement("a");

@@ -280,12 +280,12 @@ async function approvedRegistryOverrides() {
   const version = newest ? `${newest.id}:${newest.reviewedAt?.getTime() ?? 0}` : "none";
   return { values: overrides, version };
 }
-export async function registryExport(q: Filters) {
+export async function registryExport(q: Filters, maxRows = 1000) {
   const { s, indices, overrides } = await ordered(q);
   return (function* () {
     const fields: (keyof RegistryRecord)[] = ["manufacturer", "model", "aircraftType", "registration", "msn", "operator", "operatorIcao", "owner", "firstFlight", "year", "engineManufacturer", "engineFamily", "engineModel", "lastUpdate", "hoursLtm", "cyclesLtm", "ratio"];
     yield fields.join(",") + "\r\n";
-    for (const i of indices.slice(0, 1000)) {
+    for (const i of indices.slice(0, maxRows)) {
       const raw = record(s, i);
       const row = Object.assign(raw, overrides.get(stableEntryKey(s, s.rows[i])) ?? overrides.get(raw.id));
       yield fields.map(k => {

@@ -19,6 +19,8 @@
 
 export * from "./feedback";
 export * from "./team-sessions";
+export * from "./app-users";
+export * from "./export-usage";
 export * from "./registry-correction-cases";
 export * from "./market-rate-feedback-cases";
 export * from "./analytics-imports";

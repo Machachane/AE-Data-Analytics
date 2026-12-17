@@ -5,9 +5,11 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { TeamSessionRole } from './teamSessionRole';
 
 export interface TeamSession {
   authenticated: boolean;
   username?: string;
+  role?: TeamSessionRole;
   expiresAt?: Date;
 }

@@ -34,6 +34,8 @@ import type {
   EmissionsOptions,
   EmissionsRecords,
   EngineProfileDataset,
+  ExportQuota,
+  ExportQuotaInput,
   ExportRegistryParams,
   ExportSummaryParams,
   FeedbackInput,
@@ -55,6 +57,11 @@ import type {
   GetUtilisationParams,
   HealthStatus,
   JurisdictionRiskDataset,
+  ManagedUser,
+  ManagedUserActiveInput,
+  ManagedUserInput,
+  ManagedUserList,
+  ManagedUserPasswordInput,
   MarketRateEvidenceUpload,
   MarketRateEvidenceUploadInput,
   MarketRateFeedbackCase,
@@ -405,6 +412,407 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getLogoutTeamMutationOptions(options));
+    }
+
+export const getListManagedUsersUrl = () => {
+
+
+
+
+  return `/api/auth/users`
+}
+
+export const listManagedUsers = async ( options?: Parameters<typeof customFetch>[1]): Promise<ManagedUserList> => {
+
+  return customFetch<ManagedUserList>(getListManagedUsersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListManagedUsersQueryKey = () => {
+    return [
+    `/api/auth/users`
+    ] as const;
+    }
+
+
+export const getListManagedUsersQueryOptions = <TData = Awaited<ReturnType<typeof listManagedUsers>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listManagedUsers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListManagedUsersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listManagedUsers>>> = ({ signal }) => listManagedUsers({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listManagedUsers>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListManagedUsersQueryResult = NonNullable<Awaited<ReturnType<typeof listManagedUsers>>>
+export type ListManagedUsersQueryError = ErrorType<void>
+
+
+
+export function useListManagedUsers<TData = Awaited<ReturnType<typeof listManagedUsers>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listManagedUsers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListManagedUsersQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateManagedUserUrl = () => {
+
+
+
+
+  return `/api/auth/users`
+}
+
+export const createManagedUser = async (managedUserInput: ManagedUserInput, options?: Parameters<typeof customFetch>[1]): Promise<ManagedUser> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ManagedUser>(getCreateManagedUserUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(managedUserInput)
+  }
+);}
+
+
+
+
+
+export const getCreateManagedUserMutationKey = () => ['createManagedUser'] as const;
+
+export const getCreateManagedUserMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createManagedUser>>, TError,CreateManagedUserMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createManagedUser>>, TError,CreateManagedUserMutationVariables, TContext> => {
+
+const mutationKey = getCreateManagedUserMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createManagedUser>>, CreateManagedUserMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createManagedUser(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateManagedUserMutationResult = NonNullable<Awaited<ReturnType<typeof createManagedUser>>>
+    export type CreateManagedUserMutationBody = BodyType<ManagedUserInput>
+    export type CreateManagedUserMutationError = ErrorType<void>
+    export type CreateManagedUserMutationVariables = {data: BodyType<ManagedUserInput>}
+
+    export const useCreateManagedUser = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createManagedUser>>, TError,CreateManagedUserMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createManagedUser>>,
+        TError,
+        CreateManagedUserMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateManagedUserMutationOptions(options));
+    }
+
+export const getSetManagedUserActiveUrl = (username: string,) => {
+
+
+
+
+  return `/api/auth/users/${username}/active`
+}
+
+export const setManagedUserActive = async (username: string,
+    managedUserActiveInput: ManagedUserActiveInput, options?: Parameters<typeof customFetch>[1]): Promise<ManagedUser> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ManagedUser>(getSetManagedUserActiveUrl(username),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(managedUserActiveInput)
+  }
+);}
+
+
+
+
+
+export const getSetManagedUserActiveMutationKey = () => ['setManagedUserActive'] as const;
+
+export const getSetManagedUserActiveMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setManagedUserActive>>, TError,SetManagedUserActiveMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setManagedUserActive>>, TError,SetManagedUserActiveMutationVariables, TContext> => {
+
+const mutationKey = getSetManagedUserActiveMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setManagedUserActive>>, SetManagedUserActiveMutationVariables> = (props) => {
+          const {username,data} = props ?? {};
+
+          return  setManagedUserActive(username,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetManagedUserActiveMutationResult = NonNullable<Awaited<ReturnType<typeof setManagedUserActive>>>
+    export type SetManagedUserActiveMutationBody = BodyType<ManagedUserActiveInput>
+    export type SetManagedUserActiveMutationError = ErrorType<void>
+    export type SetManagedUserActiveMutationVariables = {username: string;data: BodyType<ManagedUserActiveInput>}
+
+    export const useSetManagedUserActive = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setManagedUserActive>>, TError,SetManagedUserActiveMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setManagedUserActive>>,
+        TError,
+        SetManagedUserActiveMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetManagedUserActiveMutationOptions(options));
+    }
+
+export const getResetManagedUserPasswordUrl = (username: string,) => {
+
+
+
+
+  return `/api/auth/users/${username}/password`
+}
+
+export const resetManagedUserPassword = async (username: string,
+    managedUserPasswordInput: ManagedUserPasswordInput, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<void>(getResetManagedUserPasswordUrl(username),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(managedUserPasswordInput)
+  }
+);}
+
+
+
+
+
+export const getResetManagedUserPasswordMutationKey = () => ['resetManagedUserPassword'] as const;
+
+export const getResetManagedUserPasswordMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetManagedUserPassword>>, TError,ResetManagedUserPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resetManagedUserPassword>>, TError,ResetManagedUserPasswordMutationVariables, TContext> => {
+
+const mutationKey = getResetManagedUserPasswordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetManagedUserPassword>>, ResetManagedUserPasswordMutationVariables> = (props) => {
+          const {username,data} = props ?? {};
+
+          return  resetManagedUserPassword(username,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResetManagedUserPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof resetManagedUserPassword>>>
+    export type ResetManagedUserPasswordMutationBody = BodyType<ManagedUserPasswordInput>
+    export type ResetManagedUserPasswordMutationError = ErrorType<void>
+    export type ResetManagedUserPasswordMutationVariables = {username: string;data: BodyType<ManagedUserPasswordInput>}
+
+    export const useResetManagedUserPassword = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resetManagedUserPassword>>, TError,ResetManagedUserPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof resetManagedUserPassword>>,
+        TError,
+        ResetManagedUserPasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResetManagedUserPasswordMutationOptions(options));
+    }
+
+export const getConsumeExportQuotaUrl = () => {
+
+
+
+
+  return `/api/exports/consume`
+}
+
+export const consumeExportQuota = async (exportQuotaInput: ExportQuotaInput, options?: Parameters<typeof customFetch>[1]): Promise<ExportQuota> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ExportQuota>(getConsumeExportQuotaUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(exportQuotaInput)
+  }
+);}
+
+
+
+
+
+export const getConsumeExportQuotaMutationKey = () => ['consumeExportQuota'] as const;
+
+export const getConsumeExportQuotaMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof consumeExportQuota>>, TError,ConsumeExportQuotaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof consumeExportQuota>>, TError,ConsumeExportQuotaMutationVariables, TContext> => {
+
+const mutationKey = getConsumeExportQuotaMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof consumeExportQuota>>, ConsumeExportQuotaMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  consumeExportQuota(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConsumeExportQuotaMutationResult = NonNullable<Awaited<ReturnType<typeof consumeExportQuota>>>
+    export type ConsumeExportQuotaMutationBody = BodyType<ExportQuotaInput>
+    export type ConsumeExportQuotaMutationError = ErrorType<void>
+    export type ConsumeExportQuotaMutationVariables = {data: BodyType<ExportQuotaInput>}
+
+    export const useConsumeExportQuota = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof consumeExportQuota>>, TError,ConsumeExportQuotaMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof consumeExportQuota>>,
+        TError,
+        ConsumeExportQuotaMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConsumeExportQuotaMutationOptions(options));
     }
 
 export const getSubmitFeedbackUrl = () => {

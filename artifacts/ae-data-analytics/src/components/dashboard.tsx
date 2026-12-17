@@ -14,6 +14,7 @@ import { DisclaimerText, DISCLAIMER_TITLE } from "@/components/disclaimer-text";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MultiSelect } from "@/components/multi-select";
 import { applyFilters, distinct, downloadCSV, fmtDate, fullMonth, monthly, monthRange, nf, PALETTE, rank, MAX_TABLE_EXPORT_ROWS, type Dim, type Filters } from "@/lib/deliveries";
+import { downloadQuotaCSV } from "@/lib/export-quota";
 
 const MODULES = ["Summary", "Aircraft Registry", "Aircraft Utilisation", "Aviation Finance", "Airline Financials", "Market Value / Lease Rates", "Emissions", "Orders", "Deliveries", "Engine Profile", "Jurisdiction Risk"];
 const DEFAULT_FROM = "2016-01-01";
@@ -343,7 +344,7 @@ function DeliveryTable({ cfg, rows, loading }: { cfg: DashboardConfig; rows: Del
   const visibleRows = view.slice(start, end);
   return (
     <section ref={panel} className="panel flex min-w-0 flex-col rounded-[3px] bg-card">
-      <PanelHead title={cfg.noun} csvTitle="Download up to 1,000 matching rows as CSV" onCsv={() => downloadCSV(`${cfg.noun.toLowerCase()}-filtered.csv`, view.map((r) => ({ customer: r.customer, country: r.country, region: r.region, model: r.model, engine: r.engine, manufacturer: r.manufacturer, date: r.date, quantity: r.quantity })), MAX_TABLE_EXPORT_ROWS)}>
+      <PanelHead title={cfg.noun} csvTitle="Download up to 1,000 matching rows this month" onCsv={() => void downloadQuotaCSV(cfg.module === "Orders" ? "orders-records" : "deliveries-records", `${cfg.noun.toLowerCase()}-filtered.csv`, view.map((r) => ({ customer: r.customer, country: r.country, region: r.region, model: r.model, engine: r.engine, manufacturer: r.manufacturer, date: r.date, quantity: r.quantity })), MAX_TABLE_EXPORT_ROWS)}>
         <div className="flex h-[22px] items-center gap-1 rounded-[3px] border border-input px-1.5 print:hidden">
           <Search className="h-3 w-3 opacity-60" />
           <input data-testid="input-table-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search rows" className="w-28 bg-transparent text-[11px] outline-none sm:w-40" />

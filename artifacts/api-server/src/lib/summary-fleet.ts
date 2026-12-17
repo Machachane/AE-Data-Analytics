@@ -78,13 +78,13 @@ export async function summaryRecords(q: SummaryQuery) {
   return { rows: indices.slice(offset, offset + limit).map(i => summaryFleetRecord(s, i)), total: indices.length,
     nextOffset: offset + limit < indices.length ? offset + limit : null };
 }
-export async function summaryExport(q: SummaryQuery) {
+export async function summaryExport(q: SummaryQuery, maxRows = 1000) {
   const { s, indices } = await orderedSummaryFleet(q);
   return (function* () {
     const fields: (keyof SummaryFleetRecord)[] = ["msn", "registration", "model", "hoursLtm", "cyclesLtm", "operator", "owner",
       "country", "manufacturer", "engineManufacturer", "engineFamily", "engineModel", "lastUpdate", "aircraftType", "ratio", "year"];
     yield "\uFEFF" + fields.join(",") + "\r\n";
-    for (const i of indices.slice(0, 1000)) {
+    for (const i of indices.slice(0, maxRows)) {
       const r = summaryFleetRecord(s, i);
       yield fields.map(k => {
         let v = String(r[k] ?? "");

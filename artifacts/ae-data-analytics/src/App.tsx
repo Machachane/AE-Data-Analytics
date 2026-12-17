@@ -20,6 +20,7 @@ import EngineProfilePage from "@/pages/engine-profile";
 import JurisdictionRiskPage from "@/pages/jurisdiction-risk";
 import AirlineFinancialsPage from "@/pages/airline-financials";
 import SummaryPage from "@/pages/summary";
+import TeamUsersPage from "@/pages/team-users";
 import { Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 
 // Retire saved appearance preferences and keep already-open sessions dark too.
@@ -43,6 +44,7 @@ function Router() {
       <Switch>
         <Route path="/" component={SummaryPage} />
         <Route path="/summary" component={SummaryPage} />
+        <Route path="/team-users" component={TeamUsersPage} />
         <Route path="/deliveries" component={DeliveriesPage} />
         <Route path="/orders" component={OrdersPage} />
         <Route path="/aircraft-utilisation" component={UtilisationPage} />

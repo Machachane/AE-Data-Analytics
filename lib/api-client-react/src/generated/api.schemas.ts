@@ -18,10 +18,138 @@ export interface TeamCredentials {
   password: string;
 }
 
+export type TeamSessionRole = typeof TeamSessionRole[keyof typeof TeamSessionRole];
+
+
+export const TeamSessionRole = {
+  admin: 'admin',
+  user: 'user',
+} as const;
+
 export interface TeamSession {
   authenticated: boolean;
   username?: string;
+  role?: TeamSessionRole;
   expiresAt?: string;
+}
+
+export interface ManagedUserInput {
+  /**
+     * @minLength 3
+     * @maxLength 40
+     * @pattern ^[A-Za-z0-9._-]+$
+     */
+  username: string;
+  /**
+     * @minLength 12
+     * @maxLength 200
+     */
+  password: string;
+}
+
+export interface ManagedUserActiveInput {
+  active: boolean;
+}
+
+export interface ManagedUserPasswordInput {
+  /**
+     * @minLength 12
+     * @maxLength 200
+     */
+  password: string;
+}
+
+export type ExportUsageItemTable = typeof ExportUsageItemTable[keyof typeof ExportUsageItemTable];
+
+
+export const ExportUsageItemTable = {
+  'summary-fleet': 'summary-fleet',
+  'registry-entries': 'registry-entries',
+  'registry-graph': 'registry-graph',
+  'aircraft-utilisation-model': 'aircraft-utilisation-model',
+  'valuation-records': 'valuation-records',
+  'emissions-records': 'emissions-records',
+  'orders-records': 'orders-records',
+  'deliveries-records': 'deliveries-records',
+} as const;
+
+export interface ExportUsageItem {
+  table: ExportUsageItemTable;
+  /** @minimum 0 */
+  used: number;
+  limit: 1000;
+}
+
+export interface ManagedUser {
+  username: string;
+  active: boolean;
+  createdAt: string;
+  exportUsage: ExportUsageItem[];
+}
+
+export interface ManagedUserList {
+  /** @pattern ^\d{4}-\d{2}-01$ */
+  month: string;
+  users: ManagedUser[];
+}
+
+export type ExportQuotaInputTable = typeof ExportQuotaInputTable[keyof typeof ExportQuotaInputTable];
+
+
+export const ExportQuotaInputTable = {
+  'summary-fleet': 'summary-fleet',
+  'registry-entries': 'registry-entries',
+  'registry-graph': 'registry-graph',
+  'aircraft-utilisation-model': 'aircraft-utilisation-model',
+  'valuation-records': 'valuation-records',
+  'emissions-records': 'emissions-records',
+  'orders-records': 'orders-records',
+  'deliveries-records': 'deliveries-records',
+} as const;
+
+export interface ExportQuotaInput {
+  table: ExportQuotaInputTable;
+  /**
+     * @minimum 1
+     * @maximum 1000
+     */
+  rows: number;
+}
+
+export type ExportQuotaTable = typeof ExportQuotaTable[keyof typeof ExportQuotaTable];
+
+
+export const ExportQuotaTable = {
+  'summary-fleet': 'summary-fleet',
+  'registry-entries': 'registry-entries',
+  'registry-graph': 'registry-graph',
+  'aircraft-utilisation-model': 'aircraft-utilisation-model',
+  'valuation-records': 'valuation-records',
+  'emissions-records': 'emissions-records',
+  'orders-records': 'orders-records',
+  'deliveries-records': 'deliveries-records',
+} as const;
+
+export interface ExportQuota {
+  table: ExportQuotaTable;
+  /**
+     * @minimum 0
+     * @maximum 1000
+     */
+  allowedRows: number;
+  /**
+     * @minimum 0
+     * @maximum 1000
+     */
+  used: number;
+  /**
+     * @minimum 0
+     * @maximum 1000
+     */
+  remaining: number;
+  limit: 1000;
+  /** @pattern ^\d{4}-\d{2}-01$ */
+  month: string;
 }
 
 export type FeedbackInputModule = typeof FeedbackInputModule[keyof typeof FeedbackInputModule];
