@@ -131,7 +131,7 @@ export function SummaryTable({ filters, enabled, interval }: { filters: GetSumma
             <input data-testid="input-search-records" value={input} maxLength={200} onChange={(e) => setInput(e.target.value)} placeholder="Search table only: MSN, reg, airline" className="h-full w-full bg-transparent text-[12px] outline-none" aria-label="Search table" />
             {input && <button onClick={() => setInput("")} aria-label="Clear search" data-testid="button-clear-search"><X className="h-3.5 w-3.5" /></button>}
           </label>
-          <button data-testid="button-export-records" onClick={exportCsv} disabled={exp.busy || !total} className="flex h-[26px] items-center gap-1 rounded-[4px] bg-foreground/10 px-2 text-[12px] transition-colors hover:bg-foreground/20 disabled:opacity-50">
+          <button data-testid="button-export-records" title="Download up to 1,000 matching rows as CSV" onClick={exportCsv} disabled={exp.busy || !total} className="flex h-[26px] items-center gap-1 rounded-[4px] bg-foreground/10 px-2 text-[12px] transition-colors hover:bg-foreground/20 disabled:opacity-50">
             {exp.busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} {exp.busy ? "Exporting" : "Export CSV"}
           </button>
         </div>

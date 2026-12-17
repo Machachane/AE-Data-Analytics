@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useGetEmissionsRecords, getGetEmissionsRecordsQueryKey } from "@workspace/api-client-react";
+import { useGetEmissionsRecords, getGetEmissionsRecordsQueryKey, getGetEmissionsRecordsUrl } from "@workspace/api-client-react";
 import type { EmissionsRecord, GetEmissionsParams, GetEmissionsRecordsParams, GetEmissionsRecordsSort } from "@workspace/api-client-react";
-import { AlertTriangle, ArrowDown, ArrowUp, Search, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Download, Loader2, Search, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { nf } from "@/lib/deliveries";
+import { downloadCSV, MAX_TABLE_EXPORT_ROWS, nf } from "@/lib/deliveries";
 
 const ROW = 24;
 const PAGE = 200;
@@ -81,6 +81,27 @@ export function EmissionsTable({ filters, enabled, interval }: { filters: GetEmi
   const toggleSort = (k: GetEmissionsRecordsSort) => setSort((s) => (!s || s.key !== k ? { key: k, dir: "asc" } : s.dir === "asc" ? { key: k, dir: "desc" } : null));
 
   const error = qa.isError || qb.isError;
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const exportCsv = async () => {
+    setExporting(true);
+    setExportError(null);
+    try {
+      const params = { ...base, offset: 0, limit: MAX_TABLE_EXPORT_ROWS };
+      const response = await fetch(getGetEmissionsRecordsUrl(params), { credentials: "include" });
+      if (!response.ok) throw new Error(`Server responded ${response.status}`);
+      const result = await response.json() as { rows: EmissionsRecord[] };
+      downloadCSV("emissions-records.csv", result.rows.map((r) => ({
+        msn: r.msn, aircraft_icao: r.icao, airline: r.airline, operator_group: r.operatorGroup,
+        engine_model: r.engine, wtw_co2_kgco2e: r.co2, wtw_co2_per_ask_gco2e: r.perAsk,
+        wtw_co2_per_rpk_gco2e: r.perRpk, wtw_co2_per_rtk_gco2e: r.perRtk, date: r.date,
+      })), MAX_TABLE_EXPORT_ROWS);
+    } catch (e) {
+      setExportError(e instanceof Error ? e.message : "Export failed");
+    } finally {
+      setExporting(false);
+    }
+  };
 
   return (
     <section className="panel min-w-0 rounded-[3px] bg-card" aria-label="Emissions records">
@@ -96,7 +117,11 @@ export function EmissionsTable({ filters, enabled, interval }: { filters: GetEmi
             <input data-testid="input-search-records" value={input} maxLength={200} onChange={(e) => setInput(e.target.value)} placeholder="Search MSN, ICAO, airline, engine" className="h-full w-full bg-transparent text-[12px] outline-none" aria-label="Search records" />
             {input && <button onClick={() => setInput("")} aria-label="Clear search" data-testid="button-clear-search"><X className="h-3.5 w-3.5" /></button>}
           </label>
+          <button data-testid="button-export-records" onClick={exportCsv} disabled={exporting || !total} title="Download up to 1,000 matching rows as CSV" aria-label="Download up to 1,000 emissions records as CSV" className="flex h-[26px] items-center justify-center rounded-[4px] bg-foreground/10 px-2 text-[12px] transition-colors hover:bg-foreground/20 disabled:opacity-50">
+            {exporting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+          </button>
         </div>
+        {exportError && <div role="alert" data-testid="status-export-error" className="w-full text-[11px] text-destructive">CSV export failed: {exportError}</div>}
       </div>
 
       <div className="thin-scroll overflow-x-auto">

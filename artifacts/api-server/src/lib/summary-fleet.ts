@@ -84,7 +84,7 @@ export async function summaryExport(q: SummaryQuery) {
     const fields: (keyof SummaryFleetRecord)[] = ["msn", "registration", "model", "hoursLtm", "cyclesLtm", "operator", "owner",
       "country", "manufacturer", "engineManufacturer", "engineFamily", "engineModel", "lastUpdate", "aircraftType", "ratio", "year"];
     yield "\uFEFF" + fields.join(",") + "\r\n";
-    for (const i of indices) {
+    for (const i of indices.slice(0, 1000)) {
       const r = summaryFleetRecord(s, i);
       yield fields.map(k => {
         let v = String(r[k] ?? "");

@@ -76,14 +76,17 @@ export const fmtDate = (d: string) => {
 };
 export const nf = (n: number) => n.toLocaleString("en-US");
 
-export function downloadCSV(name: string, rows: Record<string, unknown>[]) {
+export const MAX_TABLE_EXPORT_ROWS = 1000;
+
+export function downloadCSV(name: string, rows: Record<string, unknown>[], maxRows = rows.length) {
   if (!rows.length) return;
   const head = Object.keys(rows[0]);
   const esc = (v: unknown) => {
-    const s = String(v ?? "");
+    let s = String(v ?? "");
+    if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const csv = [head.join(","), ...rows.map((r) => head.map((h) => esc(r[h])).join(","))].join("\n");
+  const csv = [head.join(","), ...rows.slice(0, maxRows).map((r) => head.map((h) => esc(r[h])).join(","))].join("\n");
   const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
   const a = document.createElement("a");
   a.href = url;

@@ -3,7 +3,7 @@ import type { MarketRateRecord } from "@workspace/api-client-react";
 import { AlertTriangle, ArrowDown, ArrowUp, Download, PencilLine, Search } from "lucide-react";
 import { Link } from "wouter";
 import { Skeleton } from "@/components/ui/skeleton";
-import { downloadCSV, nf } from "@/lib/deliveries";
+import { downloadCSV, MAX_TABLE_EXPORT_ROWS, nf } from "@/lib/deliveries";
 import { f2, isReversed } from "@/lib/market-rates";
 import { MarketRateFeedbackDialog } from "@/components/market-rate-feedback-dialog";
 
@@ -39,7 +39,7 @@ export function MarketTable({ rows, loading }: { rows: MarketRateRecord[]; loadi
     });
   }, [rows, search, sort]);
   const openFeedback = (row: MarketRateRecord) => setSelected(row);
-  const csv = () => downloadCSV("market-value-lease-rates-filtered.csv", view.map((r) => ({ vintage: r.vintage, manufacturer: r.manufacturer, aircraft_type: r.aircraftType, aircraft_role: r.aircraftRole, aircraft_market_group: r.marketGroup, family: r.family, icao_code_1: r.icao1, icao_code_2: r.icao2, lease_rate_high_usd_m: r.leaseRateHigh ?? "", lease_rate_low_usd_m: r.leaseRateLow ?? "", market_value_usd_m: r.marketValue ?? "", technology: r.technology, reversed_lease_bounds: isReversed(r) ? "yes" : "" })));
+  const csv = () => downloadCSV("market-value-lease-rates-filtered.csv", view.map((r) => ({ vintage: r.vintage, manufacturer: r.manufacturer, aircraft_type: r.aircraftType, aircraft_role: r.aircraftRole, aircraft_market_group: r.marketGroup, family: r.family, icao_code_1: r.icao1, icao_code_2: r.icao2, lease_rate_high_usd_m: r.leaseRateHigh ?? "", lease_rate_low_usd_m: r.leaseRateLow ?? "", market_value_usd_m: r.marketValue ?? "", technology: r.technology, reversed_lease_bounds: isReversed(r) ? "yes" : "" })), MAX_TABLE_EXPORT_ROWS);
   return (
     <section className="panel flex min-w-0 flex-col rounded-[3px] bg-card">
       <div className="flex items-center gap-2 px-2 pb-1 pt-1.5">
@@ -49,7 +49,7 @@ export function MarketTable({ rows, loading }: { rows: MarketRateRecord[]; loadi
           <input data-testid="input-table-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search rows" className="w-28 bg-transparent text-[11px] outline-none sm:w-40" />
         </div>
         <Link href="/market-rate-feedback" data-testid="link-market-rate-review" className="flex h-[22px] items-center whitespace-nowrap rounded-[3px] border border-primary/45 bg-primary/10 px-2 text-[11px] font-medium text-primary hover:bg-primary/20 print:hidden">Review suggestions</Link>
-        <button onClick={csv} data-testid="csv-table" aria-label="Download table as CSV" className="flex h-[22px] w-[22px] items-center justify-center rounded-[3px] bg-foreground/10 hover:bg-foreground/20 print:hidden"><Download className="h-3 w-3" /></button>
+        <button onClick={csv} data-testid="csv-table" title="Download up to 1,000 matching rows as CSV" aria-label="Download table as CSV" className="flex h-[22px] w-[22px] items-center justify-center rounded-[3px] bg-foreground/10 hover:bg-foreground/20 print:hidden"><Download className="h-3 w-3" /></button>
       </div>
       {submitSuccess && <div role="status" data-testid="status-market-feedback-submitted" className="border-t border-primary/30 bg-primary/10 px-2 py-1.5 text-[11px] text-primary">{submitSuccess}</div>}
       <div className="thin-scroll h-[440px] overflow-auto" tabIndex={0} role="region" aria-label="Scrollable valuation records" data-testid="market-table-scroll">

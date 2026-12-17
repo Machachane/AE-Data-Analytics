@@ -285,7 +285,7 @@ export async function registryExport(q: Filters) {
   return (function* () {
     const fields: (keyof RegistryRecord)[] = ["manufacturer", "model", "aircraftType", "registration", "msn", "operator", "operatorIcao", "owner", "firstFlight", "year", "engineManufacturer", "engineFamily", "engineModel", "lastUpdate", "hoursLtm", "cyclesLtm", "ratio"];
     yield fields.join(",") + "\r\n";
-    for (const i of indices) {
+    for (const i of indices.slice(0, 1000)) {
       const raw = record(s, i);
       const row = Object.assign(raw, overrides.get(stableEntryKey(s, s.rows[i])) ?? overrides.get(raw.id));
       yield fields.map(k => {

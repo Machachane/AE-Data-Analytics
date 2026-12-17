@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { DisclaimerText, DISCLAIMER_TITLE } from "@/components/disclaimer-text";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MultiSelect } from "@/components/multi-select";
-import { applyFilters, distinct, downloadCSV, fmtDate, fullMonth, monthly, monthRange, nf, PALETTE, rank, type Dim, type Filters } from "@/lib/deliveries";
+import { applyFilters, distinct, downloadCSV, fmtDate, fullMonth, monthly, monthRange, nf, PALETTE, rank, MAX_TABLE_EXPORT_ROWS, type Dim, type Filters } from "@/lib/deliveries";
 
 const MODULES = ["Summary", "Aircraft Registry", "Aircraft Utilisation", "Aviation Finance", "Airline Financials", "Market Value / Lease Rates", "Emissions", "Orders", "Deliveries", "Engine Profile", "Jurisdiction Risk"];
 const DEFAULT_FROM = "2016-01-01";
@@ -279,13 +279,13 @@ export function Dashboard({ cfg }: { cfg: DashboardConfig }) {
   );
 }
 
-function PanelHead({ title, onCsv, children }: { title: string; onCsv?: () => void; children?: React.ReactNode }) {
+function PanelHead({ title, onCsv, csvTitle, children }: { title: string; onCsv?: () => void; csvTitle?: string; children?: React.ReactNode }) {
   return (
     <div className="flex items-center gap-2 px-2 pb-1 pt-1.5">
       <h2 className="mr-auto text-[12px] font-semibold">{title}</h2>
       {children}
       {onCsv && (
-        <button onClick={onCsv} data-testid={`csv-${title.toLowerCase().replace(/[^a-z]+/g, "-")}`} aria-label={`Download ${title} as CSV`} className="flex h-[22px] w-[22px] items-center justify-center rounded-[3px] bg-foreground/10 text-foreground/80 transition-colors hover:bg-foreground/20 print:hidden">
+        <button onClick={onCsv} data-testid={`csv-${title.toLowerCase().replace(/[^a-z]+/g, "-")}`} title={csvTitle} aria-label={`Download ${title} as CSV`} className="flex h-[22px] w-[22px] items-center justify-center rounded-[3px] bg-foreground/10 text-foreground/80 transition-colors hover:bg-foreground/20 print:hidden">
           <Download className="h-3 w-3" />
         </button>
       )}
@@ -343,7 +343,7 @@ function DeliveryTable({ cfg, rows, loading }: { cfg: DashboardConfig; rows: Del
   const visibleRows = view.slice(start, end);
   return (
     <section ref={panel} className="panel flex min-w-0 flex-col rounded-[3px] bg-card">
-      <PanelHead title={cfg.noun} onCsv={() => downloadCSV(`${cfg.noun.toLowerCase()}-filtered.csv`, view.map((r) => ({ customer: r.customer, country: r.country, region: r.region, model: r.model, engine: r.engine, manufacturer: r.manufacturer, date: r.date, quantity: r.quantity })))}>
+      <PanelHead title={cfg.noun} csvTitle="Download up to 1,000 matching rows as CSV" onCsv={() => downloadCSV(`${cfg.noun.toLowerCase()}-filtered.csv`, view.map((r) => ({ customer: r.customer, country: r.country, region: r.region, model: r.model, engine: r.engine, manufacturer: r.manufacturer, date: r.date, quantity: r.quantity })), MAX_TABLE_EXPORT_ROWS)}>
         <div className="flex h-[22px] items-center gap-1 rounded-[3px] border border-input px-1.5 print:hidden">
           <Search className="h-3 w-3 opacity-60" />
           <input data-testid="input-table-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search rows" className="w-28 bg-transparent text-[11px] outline-none sm:w-40" />

@@ -202,7 +202,7 @@ export function RegistryTable({ filters, enabled, interval, variant = "table" }:
             {input && <button onClick={() => setInput("")} aria-label="Clear search" data-testid="button-clear-search"><X className="h-3.5 w-3.5" /></button>}
           </label>
           {!graphs && <Link href="/registry-corrections" data-testid="link-registry-review" className="flex h-[26px] items-center gap-1 rounded-[4px] border border-primary/50 bg-primary/10 px-2 text-[12px] font-medium text-primary transition-colors hover:bg-primary/20">Review suggestions</Link>}
-          <button data-testid="button-export-records" onClick={exportCsv} disabled={exp.busy || !total} className="flex h-[26px] items-center gap-1 rounded-[4px] bg-foreground/10 px-2 text-[12px] transition-colors hover:bg-foreground/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50">
+          <button data-testid="button-export-records" title="Download up to 1,000 matching rows as CSV" onClick={exportCsv} disabled={exp.busy || !total} className="flex h-[26px] items-center gap-1 rounded-[4px] bg-foreground/10 px-2 text-[12px] transition-colors hover:bg-foreground/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50">
             {exp.busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />} {exp.busy ? "Exporting" : "Export CSV"}
           </button>
         </div>
