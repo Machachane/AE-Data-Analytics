@@ -89,4 +89,64 @@ assert.equal(chartRows.length, 5);
 assert.deepEqual(rankDeliveries(chartRows, "customer").map(item => item.name), selectedCustomers);
 assert.ok(!chartRows.some(row => row.customer === "Customer F"));
 assert.deepEqual(sanitizeFilters("airline-financials", { metricIds: [0, 22], period: "" }), { metricIds: "0,22", period: "" });
-process.stdout.write("PASS: dynamic controller, chart recalculation, cross-module readiness, resets, failures and all-module allowlists\n");
+
+// Workspace snapshots retain selections from modules after their tabs are left, then restore all saved tabs.
+let workspaceCurrent: ModuleSlug | null = "summary";
+let workspaceController!: AssistantController;
+const workspaceStates = new Map<ModuleSlug, FilterMap>([
+  ["summary", { country: "United Kingdom", airline: "Air Example" }],
+  ["deliveries", { from: "2026-01-01", to: "2026-12-31", customer: ["Customer A"], region: [], model: [], manufacturer: [] }],
+  ["orders", { from: "2026-02-01", to: "2026-11-30", customer: [], region: ["Europe"], model: [], manufacturer: [] }],
+  ["emissions", { date: "2026-06-01", msn: "12345", icao: "", airline: "", engine: "" }],
+]);
+const workspaceNavigations: string[] = [];
+const registerWorkspaceModule = (module: ModuleSlug) => {
+  const register = () => workspaceController.register(module, {
+    ready: true,
+    json: JSON.stringify(workspaceStates.get(module) ?? {}),
+    apply: (selection) => {
+      workspaceStates.set(module, { ...(workspaceStates.get(module) ?? {}), ...selection });
+      queueMicrotask(register);
+      return true;
+    },
+  });
+  register();
+};
+workspaceController = new AssistantController({
+  navigate: path => {
+    workspaceNavigations.push(path);
+    const next = moduleFromPath(path);
+    if (next) { workspaceCurrent = next; registerWorkspaceModule(next); }
+  },
+  currentModule: () => workspaceCurrent,
+  pendingTimeoutMs: 100,
+  settleMs: 0,
+});
+registerWorkspaceModule("summary");
+registerWorkspaceModule("deliveries");
+registerWorkspaceModule("orders");
+registerWorkspaceModule("emissions");
+const workspaceSnapshot = workspaceController.getWorkspaceFilters();
+assert.deepEqual(Object.keys(workspaceSnapshot), ["summary", "deliveries", "orders", "emissions"]);
+workspaceStates.set("summary", { country: "", airline: "" });
+workspaceStates.set("deliveries", { from: "", to: "", customer: [], region: [], model: [], manufacturer: [] });
+workspaceStates.set("orders", { from: "", to: "", customer: [], region: [], model: [], manufacturer: [] });
+workspaceStates.set("emissions", { date: "", msn: "", icao: "", airline: "", engine: "" });
+workspaceCurrent = "orders";
+registerWorkspaceModule("orders");
+const workspaceRestore = await workspaceController.applyWorkspaceAction(workspaceSnapshot);
+assert.equal(workspaceRestore.ok, true);
+assert.equal(workspaceRestore.modules.length, 4);
+assert.deepEqual(workspaceStates.get("summary")?.country, "United Kingdom");
+assert.deepEqual(workspaceStates.get("deliveries")?.customer, ["Customer A"]);
+assert.deepEqual(workspaceStates.get("orders")?.region, ["Europe"]);
+assert.deepEqual(workspaceStates.get("emissions")?.msn, "12345");
+assert.equal(workspaceCurrent, "orders", "Restoring workspace returns to the active tab");
+assert.ok(workspaceNavigations.length >= 3, "Restoring tabs navigates through saved modules");
+workspaceController.unregister("deliveries");
+workspaceCurrent = "deliveries";
+workspaceStates.set("deliveries", { from: "", to: "", customer: [], region: [], model: [], manufacturer: [] });
+registerWorkspaceModule("deliveries");
+await new Promise(resolve => setTimeout(resolve, 0));
+assert.deepEqual(workspaceStates.get("deliveries")?.customer, ["Customer A"], "Selections remain restored when revisiting a dashboard tab");
+process.stdout.write("PASS: cross-tab snapshots, restore navigation, persistent tab state, controller validation and all-module allowlists\n");

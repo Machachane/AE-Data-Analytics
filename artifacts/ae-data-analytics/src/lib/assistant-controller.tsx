@@ -76,6 +76,8 @@ export const isoOr = (v: string | undefined, d: string) => (v && ISO_DATE.test(v
 
 export type ApplyResult = { ok: boolean; module: ModuleSlug; filters: FilterMap; message: string };
 export type LiveScope = { module: ModuleSlug; filters: FilterMap; ready: boolean };
+export type WorkspaceFilters = Partial<Record<ModuleSlug, FilterMap>>;
+export type WorkspaceApplyResult = { ok: boolean; modules: ModuleSlug[]; failedModule?: ModuleSlug; message: string };
 
 export type Reg = { apply: (sel: FilterMap) => boolean | void; ready: boolean; json: string };
 type Pending = { id: string; module: ModuleSlug; filters: FilterMap; resolve: (r: ApplyResult) => void; timer: ReturnType<typeof setTimeout>; source: "action" | "url" };
@@ -109,6 +111,7 @@ export interface ControllerDeps {
 /** Framework-free controller core. Unit-testable with fake handlers and navigate callback. */
 export class AssistantController {
   private regs = new Map<ModuleSlug, Reg>();
+  private moduleFilters = new Map<ModuleSlug, FilterMap>();
   private pending: Pending | null = null;
   private urlSnap: { module: ModuleSlug; json: string | null } | null = null;
   private live: LiveScope | null = null;
@@ -119,15 +122,34 @@ export class AssistantController {
   subscribe(fn: () => void) { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; }
   private emit() { this.version++; this.listeners.forEach((l) => l()); }
   getLive(): LiveScope | null { return this.live; }
+  getWorkspaceFilters(): WorkspaceFilters {
+    return Object.fromEntries([...this.moduleFilters].map(([module, filters]) => [
+      module,
+      Object.fromEntries(Object.entries(filters).map(([key, value]) => [key, Array.isArray(value) ? [...value] : value])),
+    ])) as WorkspaceFilters;
+  }
   getPending(): { module: ModuleSlug; filters: FilterMap } | null { return this.pending ? { module: this.pending.module, filters: this.pending.filters } : null; }
 
   register(m: ModuleSlug, reg: Reg) {
     const prev = this.regs.get(m);
     this.regs.set(m, reg);
+    const currentFilters = reg.ready ? JSON.parse(reg.json) as FilterMap : null;
+    const cachedFilters = this.moduleFilters.get(m);
+    const pendingRestore = this.pending?.module === m;
+    const shouldRestoreCached = !!currentFilters && !prev && !pendingRestore && !!cachedFilters
+      && JSON.stringify(cachedFilters) !== JSON.stringify(currentFilters);
+    if (currentFilters && !shouldRestoreCached) this.moduleFilters.set(m, currentFilters);
+    if (shouldRestoreCached && cachedFilters) {
+      try {
+        if (reg.apply(cachedFilters) === false) this.moduleFilters.set(m, currentFilters);
+      } catch {
+        this.moduleFilters.set(m, currentFilters);
+      }
+    }
     const snap = this.urlSnap;
     if (snap && snap.module === m && snap.json !== null && snap.json !== reg.json) { this.urlSnap = null; this.deps.writeUrl?.(null); }
     if (!prev || prev.json !== reg.json || prev.ready !== reg.ready) {
-      this.live = { module: m, filters: reg.ready ? (JSON.parse(reg.json) as FilterMap) : {}, ready: reg.ready };
+      this.live = { module: m, filters: reg.ready ? (shouldRestoreCached && cachedFilters ? cachedFilters : currentFilters ?? {}) : {}, ready: reg.ready };
       this.emit();
     }
     if (reg.ready) this.flush(m);
@@ -150,6 +172,32 @@ export class AssistantController {
   }
   private result(ok: boolean, m: ModuleSlug, filters: FilterMap): ApplyResult {
     return { ok, module: m, filters, message: ok ? `Updated ${MODULE_LABELS[m]}` : `${MODULE_LABELS[m]} could not apply these selections` };
+  }
+
+  private waitForModuleSelection(m: ModuleSlug, filters: FilterMap): Promise<boolean> {
+    const matches = () => {
+      const current = this.moduleFilters.get(m);
+      const registration = this.regs.get(m);
+      if (!current || !registration?.ready) return false;
+      const registered = JSON.parse(registration.json) as FilterMap;
+      return Object.entries(filters).every(([key, value]) =>
+        JSON.stringify(current[key]) === JSON.stringify(value) && JSON.stringify(registered[key]) === JSON.stringify(value)
+      );
+    };
+    if (matches()) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = (matched: boolean) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        unsubscribe();
+        resolve(matched);
+      };
+      const unsubscribe = this.subscribe(() => { if (matches()) finish(true); });
+      const timer = setTimeout(() => finish(matches()), 5000);
+      if (matches()) finish(true);
+    });
   }
 
   /** Applies a pending action for module m once it is registered and ready. Exactly once. */
@@ -200,10 +248,58 @@ export class AssistantController {
     this.flush(module);
     return p;
   }
+
+  /** Restore the saved selections for every module, navigating only as needed. */
+  async applyWorkspaceAction(raw: unknown): Promise<WorkspaceApplyResult> {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return { ok: false, modules: [], message: "Saved work does not contain valid dashboard selections." };
+    }
+    const selections: Array<[ModuleSlug, FilterMap]> = [];
+    for (const [key, value] of Object.entries(raw)) {
+      if (!isModule(key)) return { ok: false, modules: [], message: "Saved work contains an unknown dashboard." };
+      const filters = sanitizeFilters(key, value) as FilterMap | null;
+      if (!filters) return { ok: false, modules: [], failedModule: key, message: `${MODULE_LABELS[key]} selections are invalid.` };
+      selections.push([key, filters]);
+    }
+    if (!selections.length) return { ok: false, modules: [], message: "This saved work has no dashboard selections." };
+
+    const originalModule = this.deps.currentModule();
+    const applied: ModuleSlug[] = [];
+    for (const [module, filters] of selections) {
+      const pending = this.queue(module, filters, "action");
+      if (this.deps.currentModule() === module) this.flush(module);
+      else this.deps.navigate(pathForModule(module));
+      const result = await pending;
+      if (!result.ok) {
+        if (originalModule && this.deps.currentModule() !== originalModule) this.deps.navigate(pathForModule(originalModule));
+        return {
+          ok: false,
+          modules: applied,
+          failedModule: module,
+          message: applied.length
+            ? `Some tabs were restored, but ${MODULE_LABELS[module]} could not apply its selections.`
+            : `${MODULE_LABELS[module]} could not apply its selections.`,
+        };
+      }
+      if (!await this.waitForModuleSelection(module, filters)) {
+        if (originalModule && this.deps.currentModule() !== originalModule) this.deps.navigate(pathForModule(originalModule));
+        return {
+          ok: false,
+          modules: applied,
+          failedModule: module,
+          message: `${MODULE_LABELS[module]} did not finish restoring its selections.`,
+        };
+      }
+      applied.push(module);
+    }
+    if (originalModule && this.deps.currentModule() !== originalModule) this.deps.navigate(pathForModule(originalModule));
+    const count = applied.length;
+    return { ok: true, modules: applied, message: `Restored filters from ${count} ${count === 1 ? "tab" : "tabs"}.` };
+  }
 }
 
 const C = createContext<AssistantController | null>(null);
-const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+const BASE = import.meta.env?.BASE_URL?.replace(/\/$/, "") ?? "";
 
 export function AssistantControllerProvider({ children }: { children: ReactNode }) {
   const [location, navigate] = useLocation();

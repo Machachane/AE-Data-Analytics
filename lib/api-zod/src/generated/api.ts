@@ -51,16 +51,11 @@ export const LoginTeamResponse = zod.object({
 export const LogoutTeamResponse = zod.void()
 
 
-export const ListSavedWorkQueryParams = zod.object({
-  "module": zod.enum(['summary', 'deliveries', 'orders', 'aircraft-utilisation', 'aviation-finance', 'airline-financials', 'market-value-lease-rates', 'emissions', 'aircraft-registry', 'engine-profile', 'jurisdiction-risk'])
-})
-
 
 
 
 export const ListSavedWorkResponseItem = zod.object({
   "id": zod.number().int().min(1),
-  "module": zod.enum(['summary', 'deliveries', 'orders', 'aircraft-utilisation', 'aviation-finance', 'airline-financials', 'market-value-lease-rates', 'emissions', 'aircraft-registry', 'engine-profile', 'jurisdiction-risk']),
   "name": zod.string(),
   "filters": zod.record(zod.string(), zod.unknown()),
   "createdAt": zod.coerce.date()
@@ -73,9 +68,8 @@ export const createSavedWorkBodyNameMax = 80;
 
 
 export const CreateSavedWorkBody = zod.object({
-  "module": zod.enum(['summary', 'deliveries', 'orders', 'aircraft-utilisation', 'aviation-finance', 'airline-financials', 'market-value-lease-rates', 'emissions', 'aircraft-registry', 'engine-profile', 'jurisdiction-risk']),
   "name": zod.string().min(1).max(createSavedWorkBodyNameMax),
-  "filters": zod.record(zod.string(), zod.unknown()).describe('Current applied filter selections for the selected dashboard module.')
+  "filters": zod.record(zod.string(), zod.unknown()).describe('Current filter selections keyed by dashboard module.')
 })
 
 
@@ -83,7 +77,6 @@ export const CreateSavedWorkBody = zod.object({
 
 export const CreateSavedWorkResponse = zod.object({
   "id": zod.number().int().min(1),
-  "module": zod.enum(['summary', 'deliveries', 'orders', 'aircraft-utilisation', 'aviation-finance', 'airline-financials', 'market-value-lease-rates', 'emissions', 'aircraft-registry', 'engine-profile', 'jurisdiction-risk']),
   "name": zod.string(),
   "filters": zod.record(zod.string(), zod.unknown()),
   "createdAt": zod.coerce.date()

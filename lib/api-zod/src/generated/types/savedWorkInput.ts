@@ -6,15 +6,13 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { SavedWorkInputFilters } from './savedWorkInputFilters';
-import type { SavedWorkModule } from './savedWorkModule';
 
 export interface SavedWorkInput {
-  module: SavedWorkModule;
   /**
      * @minLength 1
      * @maxLength 80
      */
   name: string;
-  /** Current applied filter selections for the selected dashboard module. */
+  /** Current filter selections keyed by dashboard module. */
   filters: SavedWorkInputFilters;
 }

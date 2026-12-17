@@ -57,7 +57,6 @@ import type {
   GetUtilisationParams,
   HealthStatus,
   JurisdictionRiskDataset,
-  ListSavedWorkParams,
   MarketRateEvidenceUpload,
   MarketRateEvidenceUploadInput,
   MarketRateFeedbackCase,
@@ -413,24 +412,17 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getLogoutTeamMutationOptions(options));
     }
 
-export const getListSavedWorkUrl = (params: ListSavedWorkParams,) => {
-  const normalizedParams = new URLSearchParams();
+export const getListSavedWorkUrl = () => {
 
-  Object.entries(params || {}).forEach(([key, value]) => {
 
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
 
-  const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/saved-work?${stringifiedParams}` : `/api/saved-work`
+  return `/api/saved-work`
 }
 
-export const listSavedWork = async (params: ListSavedWorkParams, options?: Parameters<typeof customFetch>[1]): Promise<SavedWorkList> => {
+export const listSavedWork = async ( options?: Parameters<typeof customFetch>[1]): Promise<SavedWorkList> => {
 
-  return customFetch<SavedWorkList>(getListSavedWorkUrl(params),
+  return customFetch<SavedWorkList>(getListSavedWorkUrl(),
   {
     ...options,
     method: 'GET'
@@ -443,23 +435,23 @@ export const listSavedWork = async (params: ListSavedWorkParams, options?: Param
 
 
 
-export const getListSavedWorkQueryKey = (params?: ListSavedWorkParams,) => {
+export const getListSavedWorkQueryKey = () => {
     return [
-    `/api/saved-work`, ...(params ? [params] : [])
+    `/api/saved-work`
     ] as const;
     }
 
 
-export const getListSavedWorkQueryOptions = <TData = Awaited<ReturnType<typeof listSavedWork>>, TError = ErrorType<void>>(params: ListSavedWorkParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSavedWork>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getListSavedWorkQueryOptions = <TData = Awaited<ReturnType<typeof listSavedWork>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSavedWork>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getListSavedWorkQueryKey(params);
+  const queryKey =  queryOptions?.queryKey ?? getListSavedWorkQueryKey();
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSavedWork>>> = ({ signal }) => listSavedWork(params, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSavedWork>>> = ({ signal }) => listSavedWork({ signal, ...requestOptions });
 
 
 
@@ -474,11 +466,11 @@ export type ListSavedWorkQueryError = ErrorType<void>
 
 
 export function useListSavedWork<TData = Awaited<ReturnType<typeof listSavedWork>>, TError = ErrorType<void>>(
- params: ListSavedWorkParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSavedWork>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSavedWork>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getListSavedWorkQueryOptions(params,options)
+  const queryOptions = getListSavedWorkQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

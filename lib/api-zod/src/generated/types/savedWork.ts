@@ -6,12 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { SavedWorkFilters } from './savedWorkFilters';
-import type { SavedWorkModule } from './savedWorkModule';
 
 export interface SavedWork {
   /** @minimum 1 */
   id: number;
-  module: SavedWorkModule;
   name: string;
   filters: SavedWorkFilters;
   createdAt: Date;

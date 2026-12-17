@@ -33,36 +33,18 @@ export interface TeamSession {
   expiresAt?: string;
 }
 
-export type SavedWorkModule = typeof SavedWorkModule[keyof typeof SavedWorkModule];
-
-
-export const SavedWorkModule = {
-  summary: 'summary',
-  deliveries: 'deliveries',
-  orders: 'orders',
-  'aircraft-utilisation': 'aircraft-utilisation',
-  'aviation-finance': 'aviation-finance',
-  'airline-financials': 'airline-financials',
-  'market-value-lease-rates': 'market-value-lease-rates',
-  emissions: 'emissions',
-  'aircraft-registry': 'aircraft-registry',
-  'engine-profile': 'engine-profile',
-  'jurisdiction-risk': 'jurisdiction-risk',
-} as const;
-
 /**
- * Current applied filter selections for the selected dashboard module.
+ * Current filter selections keyed by dashboard module.
  */
 export type SavedWorkInputFilters = { [key: string]: unknown };
 
 export interface SavedWorkInput {
-  module: SavedWorkModule;
   /**
      * @minLength 1
      * @maxLength 80
      */
   name: string;
-  /** Current applied filter selections for the selected dashboard module. */
+  /** Current filter selections keyed by dashboard module. */
   filters: SavedWorkInputFilters;
 }
 
@@ -71,7 +53,6 @@ export type SavedWorkFilters = { [key: string]: unknown };
 export interface SavedWork {
   /** @minimum 1 */
   id: number;
-  module: SavedWorkModule;
   name: string;
   filters: SavedWorkFilters;
   createdAt: string;
@@ -1100,10 +1081,6 @@ export interface DeliveryDataset {
 export interface HealthStatus {
   status: string;
 }
-
-export type ListSavedWorkParams = {
-module: SavedWorkModule;
-};
 
 export type GetSummaryParams = {
 /**

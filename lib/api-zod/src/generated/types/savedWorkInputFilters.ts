@@ -7,6 +7,6 @@
  */
 
 /**
- * Current applied filter selections for the selected dashboard module.
+ * Current filter selections keyed by dashboard module.
  */
 export type SavedWorkInputFilters = { [key: string]: unknown };

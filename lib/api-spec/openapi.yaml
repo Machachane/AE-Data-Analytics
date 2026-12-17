@@ -68,18 +68,12 @@ paths:
   /saved-work:
     get:
       operationId: listSavedWork
-      parameters:
-        - name: module
-          in: query
-          required: true
-          schema: { $ref: "#/components/schemas/SavedWorkModule" }
       responses:
         "200":
-          description: Saved filter presets owned by the signed-in username for this module
+          description: Saved cross-dashboard filter snapshots owned by the signed-in username
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SavedWorkList" }
-        "400": { description: Invalid module }
         "401": { description: Sign-in required }
     post:
       operationId: createSavedWork
@@ -90,13 +84,13 @@ paths:
             schema: { $ref: "#/components/schemas/SavedWorkInput" }
       responses:
         "201":
-          description: Saved filter preset created
+          description: Named cross-dashboard filter snapshot created
           content:
             application/json:
               schema: { $ref: "#/components/schemas/SavedWork" }
-        "400": { description: "Invalid name, module, or filters" }
+        "400": { description: "Invalid name or dashboard filter selections" }
         "401": { description: Sign-in required }
-        "409": { description: A saved preset with this name already exists in the module }
+        "409": { description: A saved preset with this name already exists }
   /saved-work/{id}:
     delete:
       operationId: deleteSavedWork
@@ -703,30 +697,26 @@ components:
         username: { type: string }
         role: { type: string, enum: [admin, user] }
         expiresAt: { type: string, format: date-time }
-    SavedWorkModule:
-      type: string
-      enum: [summary, deliveries, orders, aircraft-utilisation, aviation-finance, airline-financials, market-value-lease-rates, emissions, aircraft-registry, engine-profile, jurisdiction-risk]
     SavedWorkInput:
       type: object
-      required: [module, name, filters]
+      required: [name, filters]
       properties:
-        module: { $ref: "#/components/schemas/SavedWorkModule" }
         name: { type: string, minLength: 1, maxLength: 80 }
         filters:
           type: object
           additionalProperties: true
-          maxProperties: 20
-          description: Current applied filter selections for the selected dashboard module.
+          maxProperties: 11
+          description: Current filter selections keyed by dashboard module.
     SavedWork:
       type: object
-      required: [id, module, name, filters, createdAt]
+      required: [id, name, filters, createdAt]
       properties:
         id: { type: integer, minimum: 1 }
-        module: { $ref: "#/components/schemas/SavedWorkModule" }
         name: { type: string }
         filters:
           type: object
           additionalProperties: true
+          maxProperties: 11
         createdAt: { type: string, format: date-time }
     SavedWorkList:
       type: array

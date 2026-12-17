@@ -17,58 +17,66 @@ function mutationError(error: unknown, fallback: string) {
 
 export function SavedWorkToolbar() {
   const [location] = useLocation();
-  const { live, applyAction } = useAssistantController();
+  const { live, controller } = useAssistantController();
   const module = moduleFromPath(location);
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
-  const [selected, setSelected] = useState<{ module: string; id: number } | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [message, setMessage] = useState("");
+  const [restoring, setRestoring] = useState(false);
 
   const canShow = !!live?.ready && !!module && live.module === module;
-  const queryParams = { module: module ?? "summary" as const };
-  const list = useListSavedWork(queryParams, {
-    query: { queryKey: getListSavedWorkQueryKey(queryParams), enabled: canShow, staleTime: 0 },
+  const list = useListSavedWork({
+    query: { queryKey: getListSavedWorkQueryKey(), enabled: canShow, staleTime: 0 },
   });
   const create = useCreateSavedWork();
   const remove = useDeleteSavedWork();
   const works = list.data ?? [];
-  const selectedId = selected?.module === module ? String(selected.id) : "";
-  const selectedWork = works.find((work) => String(work.id) === selectedId);
+  const selectedWork = works.find((work) => work.id === selectedId);
 
   const loadWork = async (id: string) => {
+    if (restoring) return;
     setMessage("");
-    if (!id) { setSelected(null); return; }
+    if (!id) { setSelectedId(null); return; }
     const work = works.find((item) => String(item.id) === id);
-    if (!work || !module) return;
-    const result = await applyAction(module, work.filters);
-    if (!result.ok) { setMessage("These saved filters could not be applied."); return; }
-    setSelected({ module, id: work.id });
+    if (!work) return;
+    setRestoring(true);
+    try {
+      const result = await controller.applyWorkspaceAction(work.filters);
+      if (!result.ok) { setSelectedId(null); setMessage(result.message); return; }
+      setSelectedId(work.id);
+      setMessage(result.message);
+    } finally {
+      setRestoring(false);
+    }
   };
 
   const saveWork = async () => {
     if (!live || !module || !name.trim()) return;
+    const filters = controller.getWorkspaceFilters();
+    if (!Object.keys(filters).length) { setMessage("Visit a dashboard tab and choose filters before saving."); return; }
     setMessage("");
     try {
       const work = await create.mutateAsync({
-        data: { module, name: name.trim(), filters: live.filters },
+        data: { name: name.trim(), filters },
       });
-      await queryClient.invalidateQueries({ queryKey: getListSavedWorkQueryKey(queryParams) });
-      setSelected({ module, id: work.id });
+      await queryClient.invalidateQueries({ queryKey: list.queryKey });
+      setSelectedId(work.id);
       setName("");
-      setMessage("Saved.");
+      setMessage(`Saved filters from ${Object.keys(filters).length} tabs.`);
     } catch (error) {
       setMessage(mutationError(error, "Could not save this work."));
     }
   };
 
   const deleteWork = async () => {
-    if (!selectedWork || !module) return;
+    if (!selectedWork) return;
     if (!window.confirm(`Delete saved work “${selectedWork.name}”?`)) return;
     setMessage("");
     try {
       await remove.mutateAsync({ id: selectedWork.id });
-      await queryClient.invalidateQueries({ queryKey: getListSavedWorkQueryKey(queryParams) });
-      setSelected(null);
+      await queryClient.invalidateQueries({ queryKey: list.queryKey });
+      setSelectedId(null);
       setMessage("Deleted.");
     } catch (error) {
       setMessage(mutationError(error, "Could not delete this work."));
@@ -87,13 +95,13 @@ export function SavedWorkToolbar() {
       <select
         id="saved-work-select"
         data-testid="select-saved-work"
-        value={selectedId}
+        value={selectedWork ? String(selectedWork.id) : ""}
         onChange={(event) => void loadWork(event.target.value)}
-        disabled={list.isLoading || list.isError}
+        disabled={list.isLoading || list.isError || create.isPending || remove.isPending || restoring}
         className="h-8 w-[190px] min-w-[150px] rounded-[3px] border border-input bg-card px-2 text-[12px] text-foreground disabled:opacity-60"
       >
         <option value="">
-          {list.isLoading ? "Loading saved work…" : works.length ? "— select saved work —" : "— no saved work —"}
+          {restoring ? "Restoring saved work…" : list.isLoading ? "Loading saved work…" : works.length ? "— select saved work —" : "— no saved work —"}
         </option>
         {works.map((work) => <option key={work.id} value={work.id}>{work.name}</option>)}
       </select>
@@ -103,7 +111,7 @@ export function SavedWorkToolbar() {
         aria-label="Delete selected saved work"
         title={selectedWork ? `Delete ${selectedWork.name}` : "Select saved work to delete"}
         onClick={() => void deleteWork()}
-        disabled={!selectedWork || remove.isPending}
+        disabled={!selectedWork || remove.isPending || restoring}
         className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] border border-border bg-card text-destructive transition-colors hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-40"
       >
         <X className="h-4 w-4" aria-hidden="true" />
@@ -123,7 +131,7 @@ export function SavedWorkToolbar() {
         type="button"
         data-testid="button-save-work"
         onClick={() => void saveWork()}
-        disabled={!name.trim() || create.isPending}
+        disabled={!name.trim() || create.isPending || restoring}
         className="h-8 shrink-0 rounded-[3px] bg-[#0878d1] px-3 text-[12px] font-semibold text-white transition-colors hover:bg-[#0969b7] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {create.isPending ? "Saving…" : "Save"}

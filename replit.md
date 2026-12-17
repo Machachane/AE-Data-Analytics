@@ -43,7 +43,7 @@ _Populate as you build — short repo map plus pointers to the source-of-truth f
 ## Product
 
 - All 11 dashboard modules are implemented. Summary is the landing page at `/` and `/summary`; Deliveries remains at `/deliveries`. Other module routes are unchanged.
-- “Your saved work” stores named, module-specific filter selections by authenticated username in PostgreSQL and restores them after sign-out and sign-in. The shared team login has a shared saved-work scope; individual usernames remain isolated.
+- “Your saved work” stores one named snapshot of selections across the dashboard tabs by authenticated username in PostgreSQL and restores every captured tab after sign-out and sign-in. The shared team login has a shared saved-work scope; individual usernames remain isolated.
 - Deliveries uses the `OD_DELIVERIES` sheet from the uploaded Master Database.
 - The reference screenshot covers 2016-01-01 through 2026-10-31. Default and reset filters use this period; earlier workbook data remains available.
 - The workbook is an imported snapshot, not a live connection.
