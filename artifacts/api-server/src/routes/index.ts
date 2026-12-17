@@ -18,6 +18,7 @@ import feedbackRouter from "./feedback";
 import dashboardReportsRouter from "./dashboard-reports";
 import teamAuthRouter from "./team-auth";
 import exportUsageRouter from "./export-usage";
+import savedWorkRouter from "./saved-work";
 import { requireTeamSession, sameOriginWrite } from "../lib/team-auth";
 
 const router: IRouter = Router();
@@ -27,6 +28,7 @@ router.use(sameOriginWrite);
 router.use(teamAuthRouter);
 router.use(requireTeamSession);
 router.use(exportUsageRouter);
+router.use(savedWorkRouter);
 router.use(deliveriesRouter);
 router.use(ordersRouter);
 router.use(utilisationRouter);

@@ -57,6 +57,7 @@ import type {
   GetUtilisationParams,
   HealthStatus,
   JurisdictionRiskDataset,
+  ListSavedWorkParams,
   MarketRateEvidenceUpload,
   MarketRateEvidenceUploadInput,
   MarketRateFeedbackCase,
@@ -70,6 +71,9 @@ import type {
   RegistryDashboard,
   RegistryOptions,
   RegistryRecords,
+  SavedWork,
+  SavedWorkInput,
+  SavedWorkList,
   SummaryDashboard,
   SummaryOptions,
   SummaryRecords,
@@ -407,6 +411,234 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getLogoutTeamMutationOptions(options));
+    }
+
+export const getListSavedWorkUrl = (params: ListSavedWorkParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/saved-work?${stringifiedParams}` : `/api/saved-work`
+}
+
+export const listSavedWork = async (params: ListSavedWorkParams, options?: Parameters<typeof customFetch>[1]): Promise<SavedWorkList> => {
+
+  return customFetch<SavedWorkList>(getListSavedWorkUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSavedWorkQueryKey = (params?: ListSavedWorkParams,) => {
+    return [
+    `/api/saved-work`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListSavedWorkQueryOptions = <TData = Awaited<ReturnType<typeof listSavedWork>>, TError = ErrorType<void>>(params: ListSavedWorkParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSavedWork>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSavedWorkQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSavedWork>>> = ({ signal }) => listSavedWork(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSavedWork>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSavedWorkQueryResult = NonNullable<Awaited<ReturnType<typeof listSavedWork>>>
+export type ListSavedWorkQueryError = ErrorType<void>
+
+
+
+export function useListSavedWork<TData = Awaited<ReturnType<typeof listSavedWork>>, TError = ErrorType<void>>(
+ params: ListSavedWorkParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSavedWork>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSavedWorkQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateSavedWorkUrl = () => {
+
+
+
+
+  return `/api/saved-work`
+}
+
+export const createSavedWork = async (savedWorkInput: SavedWorkInput, options?: Parameters<typeof customFetch>[1]): Promise<SavedWork> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SavedWork>(getCreateSavedWorkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(savedWorkInput)
+  }
+);}
+
+
+
+
+
+export const getCreateSavedWorkMutationKey = () => ['createSavedWork'] as const;
+
+export const getCreateSavedWorkMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSavedWork>>, TError,CreateSavedWorkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSavedWork>>, TError,CreateSavedWorkMutationVariables, TContext> => {
+
+const mutationKey = getCreateSavedWorkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSavedWork>>, CreateSavedWorkMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSavedWork(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSavedWorkMutationResult = NonNullable<Awaited<ReturnType<typeof createSavedWork>>>
+    export type CreateSavedWorkMutationBody = BodyType<SavedWorkInput>
+    export type CreateSavedWorkMutationError = ErrorType<void>
+    export type CreateSavedWorkMutationVariables = {data: BodyType<SavedWorkInput>}
+
+    export const useCreateSavedWork = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSavedWork>>, TError,CreateSavedWorkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createSavedWork>>,
+        TError,
+        CreateSavedWorkMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateSavedWorkMutationOptions(options));
+    }
+
+export const getDeleteSavedWorkUrl = (id: number,) => {
+
+
+
+
+  return `/api/saved-work/${id}`
+}
+
+export const deleteSavedWork = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteSavedWorkUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteSavedWorkMutationKey = () => ['deleteSavedWork'] as const;
+
+export const getDeleteSavedWorkMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSavedWork>>, TError,DeleteSavedWorkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteSavedWork>>, TError,DeleteSavedWorkMutationVariables, TContext> => {
+
+const mutationKey = getDeleteSavedWorkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteSavedWork>>, DeleteSavedWorkMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteSavedWork(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteSavedWorkMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSavedWork>>>
+
+    export type DeleteSavedWorkMutationError = ErrorType<void>
+    export type DeleteSavedWorkMutationVariables = {id: number}
+
+    export const useDeleteSavedWork = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSavedWork>>, TError,DeleteSavedWorkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteSavedWork>>,
+        TError,
+        DeleteSavedWorkMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteSavedWorkMutationOptions(options));
     }
 
 export const getConsumeExportQuotaUrl = () => {

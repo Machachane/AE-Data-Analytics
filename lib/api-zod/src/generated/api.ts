@@ -51,6 +51,55 @@ export const LoginTeamResponse = zod.object({
 export const LogoutTeamResponse = zod.void()
 
 
+export const ListSavedWorkQueryParams = zod.object({
+  "module": zod.enum(['summary', 'deliveries', 'orders', 'aircraft-utilisation', 'aviation-finance', 'airline-financials', 'market-value-lease-rates', 'emissions', 'aircraft-registry', 'engine-profile', 'jurisdiction-risk'])
+})
+
+
+
+
+export const ListSavedWorkResponseItem = zod.object({
+  "id": zod.number().int().min(1),
+  "module": zod.enum(['summary', 'deliveries', 'orders', 'aircraft-utilisation', 'aviation-finance', 'airline-financials', 'market-value-lease-rates', 'emissions', 'aircraft-registry', 'engine-profile', 'jurisdiction-risk']),
+  "name": zod.string(),
+  "filters": zod.record(zod.string(), zod.unknown()),
+  "createdAt": zod.coerce.date()
+})
+export const ListSavedWorkResponse = zod.array(ListSavedWorkResponseItem)
+
+
+export const createSavedWorkBodyNameMax = 80;
+
+
+
+export const CreateSavedWorkBody = zod.object({
+  "module": zod.enum(['summary', 'deliveries', 'orders', 'aircraft-utilisation', 'aviation-finance', 'airline-financials', 'market-value-lease-rates', 'emissions', 'aircraft-registry', 'engine-profile', 'jurisdiction-risk']),
+  "name": zod.string().min(1).max(createSavedWorkBodyNameMax),
+  "filters": zod.record(zod.string(), zod.unknown()).describe('Current applied filter selections for the selected dashboard module.')
+})
+
+
+
+
+export const CreateSavedWorkResponse = zod.object({
+  "id": zod.number().int().min(1),
+  "module": zod.enum(['summary', 'deliveries', 'orders', 'aircraft-utilisation', 'aviation-finance', 'airline-financials', 'market-value-lease-rates', 'emissions', 'aircraft-registry', 'engine-profile', 'jurisdiction-risk']),
+  "name": zod.string(),
+  "filters": zod.record(zod.string(), zod.unknown()),
+  "createdAt": zod.coerce.date()
+})
+
+
+
+
+
+export const DeleteSavedWorkParams = zod.object({
+  "id": zod.coerce.number().int().min(1)
+})
+
+export const DeleteSavedWorkResponse = zod.void()
+
+
 export const consumeExportQuotaBodyRowsMax = 1000;
 
 

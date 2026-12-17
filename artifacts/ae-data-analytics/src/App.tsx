@@ -6,6 +6,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { AssistantChat } from '@/components/assistant-chat';
 import { AssistantControllerProvider } from '@/lib/assistant-controller';
 import { TeamAccess } from '@/components/team-access';
+import { SavedWorkToolbar } from "@/components/saved-work-toolbar";
 import NotFound from '@/pages/not-found';
 import DeliveriesPage from '@/pages/deliveries';
 import OrdersPage from '@/pages/orders';
@@ -73,6 +74,7 @@ function App() {
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
           <TeamAccess>
             <AssistantControllerProvider>
+              <SavedWorkToolbar />
               <Router />
               <AssistantChat />
             </AssistantControllerProvider>
